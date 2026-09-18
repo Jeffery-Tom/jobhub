@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.tom.xmprov2.mapper.EmployeeMapper">
+    <select id="selectAll" resultType="com.tom.xmprov2.entity.Employee">
+        select employee.*, department.name as departmentName
+        from employee
+        left join department on employee.department_id = department.id
+        <where>
+            <if test="name != null and name != ''">
+                employee.name like concat('%', #{name}, '%')
+            </if>
+        </where>
+        order by employee.id desc
+    </select>
+
+    <select id="selectById" resultType="com.tom.xmprov2.entity.Employee">
+        select * from employee where id = #{id}
+    </select>
+
+    <select id="selectByUsername" resultType="com.tom.xmprov2.entity.Employee">
+        select * from employee where username = #{username}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into employee
+        (username, password, name, sex, no, age, description, department_id, avatar, role)
+        values
+            (#{username}, #{password}, #{name}, #{sex}, #{no}, #{age},
+             #{description}, #{departmentId}, #{avatar}, #{role})
+    </insert>
+
+    <update id="updateById">
+        update employee
+        set username=#{username}, password=#{password}, name=#{name}, sex=#{sex},
+            no=#{no}, age=#{age}, description=#{description},
+            department_id=#{departmentId}, avatar=#{avatar}, role=#{role}
+        where id = #{id}
+    </update>
+    
+    <delete id="deleteById">
+        delete from employee where id = #{id}
+    </delete>
+
+<!--    MyBatis 对单个 List 参数，默认给它起的名字叫 list，不叫 ids 所以在接口上注解@Param-->
+    <delete id="deleteBatch">
+        delete from employee where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>
