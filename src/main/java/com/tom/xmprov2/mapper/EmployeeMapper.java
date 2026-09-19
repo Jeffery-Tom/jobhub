@@ -15,6 +15,11 @@ public interface EmployeeMapper {
     int updateById(Employee employee);
     int deleteById(Integer id);
     int deleteBatch(@Param("ids") List<Integer> ids);
+    /**
+     * 统计这些部门下一共有多少名员工（批量删除前校验用）
+     */
+    int countByDepartmentIds(@Param("ids") List<Integer> ids);
+
     //加@Param注解才能和XML里的collection="ids"对上 因为
     //因为MyBatis 对单个 List 参数，默认给它起的名字叫 list，不叫 ids
 

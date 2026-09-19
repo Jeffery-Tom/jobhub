@@ -14,4 +14,6 @@ public class Department {
     private String name;
     private String description;
 
+    private Integer empCount;   // 表里没有这一列，是统计出来的
+
 }

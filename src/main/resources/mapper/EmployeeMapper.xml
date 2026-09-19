@@ -22,6 +22,12 @@
     <select id="selectByUsername" resultType="com.tom.xmprov2.entity.Employee">
         select * from employee where username = #{username}
     </select>
+    <select id="countByDepartmentIds" resultType="java.lang.Integer">
+        select count(*) from employee where department_id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         insert into employee
