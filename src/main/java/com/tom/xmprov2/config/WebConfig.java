@@ -25,6 +25,7 @@ public class WebConfig implements WebMvcConfigurer {
                         "/position/list",
                         "/position/detail/**",
                         "/company/list",
+                        "/company/detail/**",
                         "/error"
                 );
     }

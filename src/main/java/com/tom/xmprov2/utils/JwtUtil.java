@@ -32,7 +32,7 @@ public class JwtUtil {
     }
 
     /** 发令牌：把 userId 和 role 塞进 payload */
-    public String generateToken(Long userId, String role) {
+    public String generateToken(Integer userId, String role) {
         Date now = new Date();
         return Jwts.builder()
                 .subject(String.valueOf(userId))   // 标准字段 sub
@@ -56,8 +56,8 @@ public class JwtUtil {
         }
     }
 
-    public Long getUserId(String token) {
-        return Long.valueOf(parseToken(token).getSubject());
+    public Integer getUserId(String token) {
+        return Integer.valueOf(parseToken(token).getSubject());
     }
 
     public String getRole(String token) {

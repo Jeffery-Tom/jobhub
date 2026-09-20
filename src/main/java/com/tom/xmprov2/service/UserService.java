@@ -5,6 +5,7 @@ import com.tom.xmprov2.exception.CustomException;
 import com.tom.xmprov2.mapper.UserMapper;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -14,6 +15,9 @@ public class UserService {
 
     @Resource
     private UserMapper userMapper;
+
+    @Resource
+    private PasswordEncoder passwordEncoder;//BCrypt
     /*
     * 用户先注册
     * */
@@ -43,6 +47,7 @@ public class UserService {
             throw new CustomException("500","账号已存在!");
         }
         //不存在,注册落库
+        user.setPassword(passwordEncoder.encode(user.getPassword()));//BCrypt加密
         userMapper.insert(user);
         log.info("新用户注册成功，id={}, role={}", user.getId(), user.getRole());//可写可不写 打印在控制台上
     }
@@ -65,7 +70,7 @@ public class UserService {
         //为什么不用比较username了?
         //因为一开始就是通过username来查询的user 所以多余比较username
         //正确的登录逻辑：只需要比密码
-        if(!password.equals(db.getPassword())){
+        if(!passwordEncoder.matches(password, db.getPassword())){//BCrypt加密
             throw new CustomException("500","账号或密码错误,请重试!");
         }
         //3.登陆成功

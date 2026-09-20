@@ -40,7 +40,7 @@ public class UserController {
         User db = userService.login(user.getUsername(), user.getPassword());
 
         LoginVO vo = new LoginVO();
-        String token = jwt.generateToken(Long.valueOf(db.getId()), db.getUsername());
+        String token = jwt.generateToken(db.getId(), db.getRole());
         vo.setToken(token);
         vo.setUserId(Long.valueOf(db.getId()));
         vo.setUsername(db.getUsername());

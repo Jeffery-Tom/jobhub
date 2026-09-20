@@ -68,6 +68,12 @@
             <scope>runtime</scope>
         </dependency>
 
+<!--    spring security-->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+
 
         <dependency>
             <groupId>com.github.pagehelper</groupId>

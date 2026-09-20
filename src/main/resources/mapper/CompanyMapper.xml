@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.tom.xmprov2.mapper.CompanyMapper">
+
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into company (name, logo, description, city, scale, industry, hr_id, views)
+        values (#{name}, #{logo}, #{description}, #{city}, #{scale}, #{industry}, #{hrId}, 0)
+    </insert>
+
+    <update id="update">
+        update company
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="logo != null">logo = #{logo},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="city != null">city = #{city},</if>
+            <if test="scale != null">scale = #{scale},</if>
+            <if test="industry != null">industry = #{industry},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete from company where id = #{id}
+    </delete>
+
+</mapper>
