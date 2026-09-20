@@ -15,4 +15,9 @@ public class CustomException extends RuntimeException {
         this.msg = msg;
     }
 
+//    public CustomException(String msg) {
+//        super(msg);
+//        this.msg = msg;
+//    }
+
 }

@@ -19,6 +19,10 @@ mybatis:
   configuration:
     map-underscore-to-camel-case: true    #数据库下划线 -> java驼峰
 
+jwt:
+  secret: jobhubSecretKeyPleaseChangeItToAtLeast32Bytes
+  expire: 7200000    # 2小时，单位毫秒
+
 
 
 

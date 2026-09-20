@@ -28,11 +28,11 @@ public class User {
     * 以下为求职者简历信息
     * */
     private String education;
-    private int school;
+    private String school;
     private String experience;
-    private String expect_salary;
-    private String introduce;
     private String expectSalary;
+    private String introduce;
+
 
 
     private LocalDateTime createTime;
