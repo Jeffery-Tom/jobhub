@@ -1,2 +1,27 @@
-package com.tom.xmprov2.mapper;public interface PositionMapper {
+package com.tom.xmprov2.mapper;
+
+import com.tom.xmprov2.entity.Position;
+import org.apache.ibatis.annotations.Update;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+
+public interface PositionMapper {
+
+    Position selectById(Integer id);            // 联表查，带公司名
+
+    List<Position> selectByCondition(@Param("city") String city,
+                                     @Param("education") String education,
+                                     @Param("keyword") String keyword);
+
+    void insert(Position position);
+    void update(Position position);
+    void deleteById(Integer id);
+
+    @Update("update position set views = views + 1 where id = #{id}")
+    void incrViews(Integer id);
+
+    @Update("update position set status = #{status} where id = #{id}")
+    void updateStatus(@Param("id") Integer id, @Param("status") Integer status);
+
 }

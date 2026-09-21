@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.tom.xmprov2.mapper.PositionMapper">
+    <!-- 详情：联表把公司名一起查出来 -->
+    <select id="selectById" resultType="com.tom.xmprov2.entity.Position">
+        select p.*, c.name as company_name
+        from position p left join company c on p.company_id = c.id
+        where p.id = #{id}
+    </select>
+
+    <!-- 列表：动态条件筛选 -->
+    <select id="selectByCondition" resultType="com.tom.xmprov2.entity.Position">
+        select p.*, c.name as company_name
+        from position p left join company c on p.company_id = c.id
+        <where>
+            p.status = 1
+            <if test="city != null and city != ''">
+                and p.city = #{city}
+            </if>
+            <if test="education != null and education != ''">
+                and p.education = #{education}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                and (p.title like concat('%', #{keyword}, '%')
+                or c.name like concat('%', #{keyword}, '%'))
+            </if>
+        </where>
+        order by p.create_time desc
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into position
+        (title, company_id, hr_id, salary, city, experience, education,
+         description, status, views, apply_count)
+        values
+            (#{title}, #{companyId}, #{hrId}, #{salary}, #{city}, #{experience},
+             #{education}, #{description}, #{status}, 0, 0)
+    </insert>
+
+    <update id="update">
+        update position
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="salary != null">salary = #{salary},</if>
+            <if test="city != null">city = #{city},</if>
+            <if test="experience != null">experience = #{experience},</if>
+            <if test="education != null">education = #{education},</if>
+            <if test="description != null">description = #{description},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete from position where id = #{id}
+    </delete>
+</mapper>

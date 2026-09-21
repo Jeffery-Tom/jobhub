@@ -3,7 +3,7 @@ package com.tom.xmprov2.service;
 import com.tom.xmprov2.entity.Company;
 import com.tom.xmprov2.exception.CustomException;
 import com.tom.xmprov2.mapper.CompanyMapper;
-import com.tom.xmprov2.utils.UserContext;
+import com.tom.xmprov2.common.UserContext;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 

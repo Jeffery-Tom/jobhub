@@ -6,7 +6,7 @@ import com.tom.xmprov2.entity.User;
 import com.tom.xmprov2.entity.Vo.LoginVO;
 import com.tom.xmprov2.service.UserService;
 import com.tom.xmprov2.utils.JwtUtil;
-import com.tom.xmprov2.utils.UserContext;
+import com.tom.xmprov2.common.UserContext;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 

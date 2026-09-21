@@ -1,4 +1,4 @@
-package com.tom.xmprov2.utils;
+package com.tom.xmprov2.common;
 
 public class UserContext {
 

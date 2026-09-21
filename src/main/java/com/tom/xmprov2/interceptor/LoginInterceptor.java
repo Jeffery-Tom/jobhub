@@ -2,7 +2,7 @@ package com.tom.xmprov2.interceptor;
 
 import com.tom.xmprov2.exception.CustomException;
 import com.tom.xmprov2.utils.JwtUtil;
-import com.tom.xmprov2.utils.UserContext;
+import com.tom.xmprov2.common.UserContext;
 import io.jsonwebtoken.Claims;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
