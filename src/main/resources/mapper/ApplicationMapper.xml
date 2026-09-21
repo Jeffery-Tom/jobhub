@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.tom.xmprov2.mapper.ApplicationMapper">
+
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+            insert into application (id, user_id, position_id, hr_id, status)
+            VALUES (#{id},#{user_id},#{position_id},#{hr_id},#{status})
+    </insert>
+
+<!--    联表查询 带职位名、公司名-->
+    <select id="selectByUserId" resultType="com.tom.xmprov2.entity.Application">
+        select a.*, p.title as position_title, c.name as company_name
+        from application a
+                 left join position p on a.position_id = p.id
+                 left join company c on p.company_id = c.id
+        where a.user_id = #{userId}
+        order by a.create_time desc
+    </select>
+
+    <select id="selectByHrId" resultType="com.tom.xmprov2.entity.Application">
+        select a.*, p.title as position_title, c.name as company_name, u.name as user_name
+        from application a
+                 left join position p on a.position_id = p.id
+                 left join company c on p.company_id = c.id
+                 left join user u on a.user_id = u.id
+        where a.hr_id = #{hrId}
+        order by a.create_time desc
+    </select>
+
+</mapper>

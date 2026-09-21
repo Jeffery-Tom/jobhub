@@ -24,4 +24,7 @@ public interface PositionMapper {
     @Update("update position set status = #{status} where id = #{id}")
     void updateStatus(@Param("id") Integer id, @Param("status") Integer status);
 
+    @Update("update position set apply_count = apply_count + 1 where id = #{id}")
+    void incrApplyCount(Integer id);
+
 }
