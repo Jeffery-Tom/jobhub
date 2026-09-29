@@ -43,8 +43,108 @@
 
 ## 数据库
 
-核心表：`user`、`company`、`position`、`application`
+核心表：`user`、`company`、`position`、`application`，完整建表脚本见 [schema.sql](./schema.sql)
 
-其中 `application` 建有唯一索引：
+`application` 表建有唯一索引，是投递幂等的基础：
+
 ```sql
 ALTER TABLE application ADD UNIQUE KEY uk_user_position (user_id, position_id);
+```
+
+## 实测数据
+
+本机环境（预热后多轮取平均，使用 Apifox 测试）：
+
+| 指标 | 数值 |
+|---|---|
+| 职位详情接口（查询数据库）平均响应时间 | 19 ms |
+| 职位详情接口（命中 Redis 缓存）平均响应时间 | 6 ms |
+| 性能提升 | 约 68% |
+| 缓存命中率 | 88%+ |
+
+> 测试方法：先预热排除 JVM 冷启动影响，再通过删除缓存构造"查库路径"，两种路径各请求 5 次后取平均对比。
+
+## 项目结构
+
+```
+com.tom.xmprov2
+├── common        # Result 统一响应、工具类
+├── config        # WebConfig（拦截器注册、跨域配置）
+├── controller    # 接口层
+├── service       # 业务逻辑层
+├── mapper        # 数据访问接口
+├── entity        # 实体与 VO
+├── exception     # 自定义异常与全局异常处理
+├── interceptor   # JWT 登录拦截器
+└── utils         # JwtUtil、UserContext（ThreadLocal）
+```
+
+## 快速开始
+
+1. 创建数据库并导入表结构
+
+```bash
+mysql -u root -p -e "CREATE DATABASE job_hub DEFAULT CHARSET utf8mb4;"
+mysql -u root -p job_hub < schema.sql
+```
+
+2. 修改 `src/main/resources/application.yml` 中的数据库连接、Redis 密码与 `jwt.secret`
+
+3. 启动 Redis，运行 `XmProV2Application`
+
+## Linux 部署
+
+1. 打包
+
+```bash
+mvn clean package -DskipTests
+```
+
+2. 上传 jar 与建表脚本到服务器
+
+```bash
+scp target/xm-pro-v2-0.0.1-SNAPSHOT.jar user@服务器IP:/home/user/
+scp schema.sql user@服务器IP:/home/user/
+```
+
+3. 服务器安装运行环境并导入数据
+
+```bash
+sudo apt install -y openjdk-21-jre-headless mysql-server redis-server
+mysql -u root -p -e "CREATE DATABASE job_hub DEFAULT CHARSET utf8mb4;"
+mysql -u root -p job_hub < schema.sql
+```
+
+4. 后台启动，日志输出至 app.log
+
+```bash
+nohup java -jar xm-pro-v2-0.0.1-SNAPSHOT.jar > app.log 2>&1 &
+tail -f app.log
+```
+
+5. 访问 `http://服务器IP:9060/position/list` 验证是否部署成功
+
+> 代码有更新时，重新执行打包、上传并重启服务即可。
+
+## 主要接口
+
+| 方法 | 路径 | 说明 | 需要登录 |
+|---|---|---|---|
+| POST | `/user/register` | 注册（需传 role：SEEKER / HR） | 否 |
+| POST | `/user/login` | 登录，返回 token | 否 |
+| GET | `/user/me` | 获取当前登录用户 | 是 |
+| POST | `/company` | 创建公司 | HR |
+| GET | `/company/list` | 公司列表 | 否 |
+| GET | `/company/detail/{id}` | 公司详情 | 否 |
+| PUT | `/company` | 修改公司 | HR（本人） |
+| DELETE | `/company/{id}` | 删除公司 | HR（本人） |
+| GET | `/position/list` | 职位列表（分页 + 多条件筛选） | 否 |
+| GET | `/position/detail/{id}` | 职位详情（Redis 缓存） | 否 |
+| POST | `/position` | 发布职位 | HR |
+| PUT | `/position` | 修改职位 | HR（本人） |
+| PUT | `/position/status/{id}/{status}` | 职位上下架 | HR（本人） |
+| DELETE | `/position/{id}` | 删除职位 | HR（本人） |
+| POST | `/application/{positionId}` | 投递简历 | SEEKER |
+| GET | `/application/my` | 我投的职位 | SEEKER |
+| GET | `/application/received` | 我收到的投递 | HR |
+| PUT | `/application/status/{id}/{status}` | 处理投递（状态流转） | HR（本人） |
