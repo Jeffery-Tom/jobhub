@@ -25,4 +25,5 @@ public class Application {
     private String positionTitle;  // 职位名称（join position）
     private String companyName;    // 公司名（join position → company）
     private String userName;       // 求职者姓名（join user）
+    private String resumeSummary;  // 求职者简历摘要（join user.introduce）
 }
