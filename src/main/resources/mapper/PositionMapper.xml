@@ -30,6 +30,14 @@
         order by p.create_time desc
     </select>
 
+    <!-- HR 自己发布的职位（含下架），带公司名 -->
+    <select id="selectByHrId" resultType="com.tom.xmprov2.entity.Position">
+        select p.*, c.name as company_name
+        from position p left join company c on p.company_id = c.id
+        where p.hr_id = #{hrId}
+        order by p.create_time desc
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         insert into position
         (title, company_id, hr_id, salary, city, experience, education,

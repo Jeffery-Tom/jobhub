@@ -18,13 +18,11 @@ mybatis:
   mapper-locations: classpath:mapper/*.xml      # SQL文件映射
   configuration:
     map-underscore-to-camel-case: true    #数据库下划线 -> java驼峰
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl #开发环境开启 SQL 日志便于排查，生产需关闭
 
 jwt:
-  secret: jobhubSecretKeyPleaseChangeItToAtLeast32Bytes
+  secret: jobHubSecretKeyPleaseChangeItToAtLeast32Bytes
   expire: 7200000    # 2小时，单位毫秒
 
-
-
-
-
+file:
+  upload-dir: ./uploads/

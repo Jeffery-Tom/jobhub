@@ -1,8 +1,8 @@
 package com.tom.xmprov2.mapper;
 
 import com.tom.xmprov2.entity.Position;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
-import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
@@ -13,6 +13,9 @@ public interface PositionMapper {
     List<Position> selectByCondition(@Param("city") String city,
                                      @Param("education") String education,
                                      @Param("keyword") String keyword);
+
+    // HR 查看自己发布的职位（含下架），联表带公司名
+    List<Position> selectByHrId(@Param("hrId") Integer hrId);
 
     void insert(Position position);
     void update(Position position);

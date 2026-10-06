@@ -49,6 +49,14 @@ public class PositionService {
         return position.getId();
     }
 
+    /** HR 查看自己发布的职位（含下架） */
+    public List<Position> myList() {
+        if (!"HR".equals(UserContext.getRole())) {
+            throw new CustomException("403", "只有招聘者才能查看");
+        }
+        return positionMapper.selectByHrId(UserContext.get());
+    }
+
     /** 列表：分页 + 条件筛选（公开） */
     public PageInfo<Position> list(String city, String education, String keyword,
                                    Integer pageNum, Integer pageSize) {

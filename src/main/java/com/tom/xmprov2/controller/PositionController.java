@@ -30,6 +30,12 @@ public class PositionController {
         return Result.success(positionService.detail(id));
     }
 
+    /** 我发布的职位（HR，含下架） */
+    @GetMapping("/my")
+    public Result my() {
+        return Result.success(positionService.myList());
+    }
+
     /** 发布（HR） */
     @PostMapping
     public Result create(@RequestBody Position position) {

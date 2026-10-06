@@ -2,9 +2,11 @@ package com.tom.xmprov2.config;
 
 import com.tom.xmprov2.interceptor.LoginInterceptor;
 import jakarta.annotation.Resource;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
@@ -12,6 +14,9 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Resource
     private LoginInterceptor loginInterceptor;
+
+    @Value("${file.upload-dir}")
+    private String uploadDir;
 
     @Override
     //重写 addInterceptors —— 意思是"我要注册拦截器
@@ -21,13 +26,19 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns(                // 但这些放行
                         "/user/login",
                         "/user/register",
-                        "/user/checkUsername",
                         "/position/list",
                         "/position/detail/**",
                         "/company/list",
                         "/company/detail/**",
                         "/error"
                 );
+    }
+
+    @Override
+    //把 uploads 目录映射成静态资源：浏览器访问 /uploads/xxx 就能拿到上传的文件
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        registry.addResourceHandler("/uploads/**")
+                .addResourceLocations("file:" + uploadDir);
     }
 
     /*
