@@ -2,12 +2,15 @@ package com.tom.xmprov2.controller;
 
 
 import com.tom.xmprov2.common.Result;
+import com.tom.xmprov2.dto.LoginDTO;
+import com.tom.xmprov2.dto.ProfileUpdateDTO;
+import com.tom.xmprov2.dto.RegisterDTO;
 import com.tom.xmprov2.entity.User;
 import com.tom.xmprov2.entity.Vo.LoginVO;
 import com.tom.xmprov2.service.UserService;
 import com.tom.xmprov2.utils.JwtUtil;
-import com.tom.xmprov2.common.UserContext;
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -23,21 +26,22 @@ public class UserController {
     /*
     * 注册 相当于新增 POST请求
     * */
-
     @PostMapping("/register")
-    public Result register(@RequestBody User user) {
+    public Result register(@RequestBody @Valid RegisterDTO dto) {
+        User user = new User();
+        user.setUsername(dto.getUsername());
+        user.setPassword(dto.getPassword());
+        user.setRole(dto.getRole());
         userService.register(user);
         return Result.success();
     }
+
     /*
     * 登录 POST
     * */
-
-    //注入jwt
-
     @PostMapping("/login")
-    public Result login(@RequestBody User user ) {
-        User db = userService.login(user.getUsername(), user.getPassword());
+    public Result login(@RequestBody @Valid LoginDTO dto) {
+        User db = userService.login(dto.getUsername(), dto.getPassword());
 
         LoginVO vo = new LoginVO();
         String token = jwt.generateToken(db.getId(), db.getRole());
@@ -49,10 +53,29 @@ public class UserController {
         return Result.success(vo);
     }
 
+    /*
+    * 当前登录用户的完整资料（不含密码）
+    * */
     @GetMapping("/me")
     public Result me() {
-        return Result.success(UserContext.get());
+        return Result.success(userService.profile());
     }
 
+    /*
+    * 更新个人资料（只更新非空字段）
+    * */
+    @PutMapping("/profile")
+    public Result updateProfile(@RequestBody @Valid ProfileUpdateDTO dto) {
+        userService.updateProfile(dto);
+        return Result.success();
+    }
+
+    /*
+    * HR 查看求职者简历
+    * */
+    @GetMapping("/resume/{userId}")
+    public Result resume(@PathVariable Integer userId) {
+        return Result.success(userService.resume(userId));
+    }
 
 }

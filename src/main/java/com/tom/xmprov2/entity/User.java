@@ -32,6 +32,7 @@ public class User {
     private String experience;
     private String expectSalary;
     private String introduce;
+    private String resumeFile;
 
 
 

@@ -114,6 +114,7 @@ CREATE TABLE `user` (
   `experience` varchar(50) DEFAULT NULL COMMENT '工作经验，如：应届生/1-3年',
   `expect_salary` varchar(50) DEFAULT NULL COMMENT '期望薪资',
   `introduce` varchar(500) DEFAULT NULL COMMENT '个人简介（简历）',
+  `resume_file` varchar(255) DEFAULT NULL COMMENT '附件简历PDF URL',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '注册时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_username` (`username`)
@@ -128,5 +129,8 @@ CREATE TABLE `user` (
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- 已存在的旧库需要手动执行（新库的建表语句里已含 resume_file 列）：
+-- ALTER TABLE `user` ADD COLUMN `resume_file` varchar(255) DEFAULT NULL COMMENT '附件简历PDF URL';
 
 -- Dump completed on 2026-09-22 22:39:42

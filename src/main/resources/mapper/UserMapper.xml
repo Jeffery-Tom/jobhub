@@ -14,4 +14,23 @@
              #{phone}, #{email}, #{avatar}, #{education}, #{school},
              #{experience}, #{expectSalary}, #{introduce})
     </insert>
+
+    <update id="update">
+        update user
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="sex != null">sex = #{sex},</if>
+            <if test="age != 0">age = #{age},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+            <if test="education != null">education = #{education},</if>
+            <if test="school != null">school = #{school},</if>
+            <if test="experience != null">experience = #{experience},</if>
+            <if test="expectSalary != null">expect_salary = #{expectSalary},</if>
+            <if test="introduce != null">introduce = #{introduce},</if>
+            <if test="resumeFile != null">resume_file = #{resumeFile},</if>
+        </set>
+        where id = #{id}
+    </update>
 </mapper>

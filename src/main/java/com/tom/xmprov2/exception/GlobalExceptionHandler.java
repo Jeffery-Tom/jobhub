@@ -2,6 +2,7 @@ package com.tom.xmprov2.exception;
 
 import com.tom.xmprov2.common.Result;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -17,6 +18,17 @@ public class GlobalExceptionHandler {
     public Result handleCustomException(CustomException e){
         log.error("业务异常:{}",e.getMessage());//给我们自己看,日志打印在控制台上
         return Result.error(e.getCode(),e.getMessage());//把错误提示返回给用户看
+    }
+
+    //处理 @Valid 参数校验失败的异常
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public Result handleValidException(MethodArgumentNotValidException e){
+        String msg = e.getBindingResult().getFieldErrors().stream()
+                .map(f -> f.getDefaultMessage())
+                .findFirst()
+                .orElse("参数校验失败");
+        log.warn("参数校验失败:{}", msg);
+        return Result.error("500", msg);
     }
 
     //处理未知的全局系统异常

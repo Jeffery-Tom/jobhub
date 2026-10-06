@@ -1,10 +1,15 @@
 package com.tom.xmprov2.service;
 
+import com.tom.xmprov2.common.UserContext;
+import com.tom.xmprov2.dto.ProfileUpdateDTO;
 import com.tom.xmprov2.entity.User;
+import com.tom.xmprov2.entity.Vo.UserVO;
 import com.tom.xmprov2.exception.CustomException;
 import com.tom.xmprov2.mapper.UserMapper;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -48,7 +53,12 @@ public class UserService {
         }
         //不存在,注册落库
         user.setPassword(passwordEncoder.encode(user.getPassword()));//BCrypt加密
-        userMapper.insert(user);
+        try {
+            userMapper.insert(user);
+        } catch (DuplicateKeyException e) {
+            throw new CustomException("500", "账号已存在!");
+        }
+
         log.info("新用户注册成功，id={}, role={}", user.getId(), user.getRole());//可写可不写 打印在控制台上
     }
     /*
@@ -75,5 +85,60 @@ public class UserService {
         }
         //3.登陆成功
         return db;
+    }
+
+    /*
+     * 当前登录用户的完整资料（不含密码）
+     * */
+    public UserVO profile() {
+        User user = userMapper.selectById(UserContext.get());
+        if (user == null) {
+            throw new CustomException("500", "用户不存在");
+        }
+        UserVO vo = new UserVO();
+        BeanUtils.copyProperties(user, vo);
+        return vo;
+    }
+
+    /*
+     * 更新个人资料（只更新非空字段，username/password/role 不可改）
+     * */
+    public void updateProfile(ProfileUpdateDTO dto) {
+        User user = new User();
+        user.setId(UserContext.get());
+        user.setName(dto.getName());
+        user.setSex(dto.getSex());
+        if (dto.getAge() != null) {
+            user.setAge(dto.getAge());
+        }
+        user.setPhone(dto.getPhone());
+        user.setEmail(dto.getEmail());
+        user.setAvatar(dto.getAvatar());
+        user.setEducation(dto.getEducation());
+        user.setSchool(dto.getSchool());
+        user.setExperience(dto.getExperience());
+        user.setExpectSalary(dto.getExpectSalary());
+        user.setIntroduce(dto.getIntroduce());
+        user.setResumeFile(dto.getResumeFile());
+        userMapper.update(user);
+    }
+
+    /*
+     * HR 查看求职者简历（SEEKER 不可调用）
+     * */
+    public UserVO resume(Integer userId) {
+        if (!"HR".equals(UserContext.getRole())) {
+            throw new CustomException("403", "仅招聘者可查看简历");
+        }
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new CustomException("500", "用户不存在");
+        }
+        if (!"SEEKER".equals(user.getRole())) {
+            throw new CustomException("500", "该用户不是求职者");
+        }
+        UserVO vo = new UserVO();
+        BeanUtils.copyProperties(user, vo);
+        return vo;
     }
 }
