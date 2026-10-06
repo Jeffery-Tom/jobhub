@@ -44,7 +44,6 @@ public class LoginInterceptor implements HandlerInterceptor {
 
         // ⑤ 验令牌，取出 userId 放进 ThreadLocal
         Claims claims = jwtUtil.parseToken(token);
-        Long userId = Long.valueOf(claims.getSubject());
         UserContext.set(Integer.valueOf(claims.getSubject()), claims.get("role", String.class));
 
 
