@@ -5,6 +5,7 @@ import com.tom.xmprov2.dto.ProfileUpdateDTO;
 import com.tom.xmprov2.entity.User;
 import com.tom.xmprov2.entity.Vo.UserVO;
 import com.tom.xmprov2.exception.CustomException;
+import com.tom.xmprov2.mapper.ApplicationMapper;
 import com.tom.xmprov2.mapper.UserMapper;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +21,9 @@ public class UserService {
 
     @Resource
     private UserMapper userMapper;
+
+    @Resource
+    private ApplicationMapper applicationMapper;
 
     @Resource
     private PasswordEncoder passwordEncoder;//BCrypt
@@ -129,6 +133,10 @@ public class UserService {
     public UserVO resume(Integer userId) {
         if (!"HR".equals(UserContext.getRole())) {
             throw new CustomException("403", "仅招聘者可查看简历");
+        }
+        // 越权校验：只能查看投递过自己职位的求职者，防止 HR 通过猜 userId 看任意简历
+        if (applicationMapper.countByHrIdAndUserId(UserContext.get(), userId) == 0) {
+            throw new CustomException("403", "该求职者未投递过你的职位");
         }
         User user = userMapper.selectById(userId);
         if (user == null) {
