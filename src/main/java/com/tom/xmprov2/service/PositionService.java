@@ -65,6 +65,11 @@ public class PositionService {
         return new PageInfo<>(list);                      // ③ 包装结果
     }
 
+    /** 全量上架职位（供 AI 建索引拉取，公开） */
+    public List<Position> allOnline() {
+        return positionMapper.selectAllOnline();
+    }
+
     /** 详情（公开，带缓存，浏览量+1） */
     public Position detail(Integer id) {
         String key = KEY_PREFIX + id;

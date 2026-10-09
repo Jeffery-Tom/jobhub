@@ -28,8 +28,10 @@ public class WebConfig implements WebMvcConfigurer {
                         "/user/register",
                         "/position/list",
                         "/position/detail/**",
+                        "/position/all",
                         "/company/list",
                         "/company/detail/**",
+                        "/ai/search",
                         "/error"
                 );
     }

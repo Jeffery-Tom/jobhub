@@ -17,6 +17,9 @@ public interface PositionMapper {
     // HR 查看自己发布的职位（含下架），联表带公司名
     List<Position> selectByHrId(@Param("hrId") Integer hrId);
 
+    // 全量上架职位（供 AI 建索引拉取）
+    List<Position> selectAllOnline();
+
     void insert(Position position);
     void update(Position position);
     void deleteById(Integer id);

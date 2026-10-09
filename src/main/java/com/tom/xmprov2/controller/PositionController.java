@@ -30,6 +30,12 @@ public class PositionController {
         return Result.success(positionService.detail(id));
     }
 
+    /** 全量上架职位（供 AI 建索引拉取，公开） */
+    @GetMapping("/all")
+    public Result all() {
+        return Result.success(positionService.allOnline());
+    }
+
     /** 我发布的职位（HR，含下架） */
     @GetMapping("/my")
     public Result my() {
