@@ -1,6 +1,6 @@
 # JobHub 直聘平台
 
-仿 BOSS 直聘的双角色招聘平台后端，支持求职者投递简历、HR 发布职位与处理投递的全流程。
+仿 BOSS 直聘的双角色招聘平台，支持求职者投递简历、HR 发布职位与处理投递的全流程，并内置 **AI 简历分析 Agent**（7 Agent 协作 + 联网搜索 + SSE 流式报告）。
 
 ## 技术栈
 
@@ -11,7 +11,8 @@
 - BCrypt 密码加密
 - PageHelper 分页
 - Lombok
-- **微服务架构**：Java 主服务 + Python AI 服务（FastAPI + LangChain + Chroma + DeepSeek）分离部署
+- **微服务架构**：Java 主服务 + Python AI 服务（FastAPI + LangChain + DeepSeek + MCP）分离部署
+- **前端**：Vue 3 + Vite + Element Plus + Vue Router + Axios + ECharts
 
 ## 功能模块
 
@@ -22,7 +23,7 @@
 | 职位 | 职位发布、分页列表、条件筛选、上下架 |
 | 投递 | 投递简历、状态流转、防重复投递 |
 | 简历 | 求职者简历信息维护、文件（头像/简历）上传、HR 细粒度查看求职者简历 |
-| AI 搜索 | 基于 RAG 的语义职位搜索，Java 网关转发至 Python 服务 |
+| AI 简历分析 | 上传 PDF 简历，7 个 AI Agent 协作产出四维度评分报告（SSE 流式），支持历史记录 |
 
 ## 核心设计
 
@@ -44,12 +45,14 @@
 **6. Redis 缓存**
 职位详情采用 Cache-Aside 模式：读时先缓存后数据库，写时先更新数据库再删除缓存。空值缓存防缓存穿透，随机过期时间防缓存雪崩。
 
-**7. AI 智能搜索（RAG + 微服务）**
-采用 Java + Python 微服务架构：Java 主服务提供 `/ai/search` 网关，通过 RestTemplate 转发至 Python(FastAPI) 服务；Python 侧基于 bge 向量嵌入将职位文本向量化存入 Chroma 向量库，检索 top-K 最相关职位作为上下文交由 DeepSeek 生成带引用的回答，规避大模型幻觉。职位更新通过 `/index/rebuild` 重建索引。Java 不碰 AI、Python 不碰数据库，职责隔离、故障互不波及。
+**7. AI 简历分析 Agent（多智能体 + MCP + SSE）**
+用户上传 PDF 简历后，Python 侧 7 个 Agent 分 4 阶段协作：①解析（PDF → 结构化 JSON）→ ②市场调研 / ③项目审查（STAR 法则）/ ⑤排版审查（三者并行，asyncio）→ ④技能匹配（对标联网搜索到的岗位要求）→ ⑥四维评分（完整性 25% / 专业性 30% / 匹配度 30% / 排版 15%）→ ⑦总编汇总裁决。
+联网搜索通过**自建 MCP Server** 暴露 `web_search`（百度）/ `web_fetch` 两个 Tool，搜索失败静默降级、不中断分析；每个阶段进度经 SSE 实时推给前端，用户等待时间 ≈ 最慢 Agent 而非全部之和。
+Java 侧只做鉴权网关与 SSE 逐帧转发（SseEmitter），Python 不连 MySQL；分析结果持久化在 `resume_analysis` 表，前端收到 `done` 事件后回传入库。上传、查看、越权全部校验归属。
 
 ## 数据库
 
-核心表：`user`、`company`、`position`、`application`，完整建表脚本见 [schema.sql](./schema.sql)
+核心表：`user`、`company`、`position`、`application`、`resume_analysis`，完整建表脚本见 [schema.sql](./schema.sql)；已有库增量升级见 [db_resume_analysis.sql](./db_resume_analysis.sql)
 
 `application` 表建有唯一索引，是投递幂等的基础：
 
@@ -83,7 +86,8 @@ com.tom.xmprov2
 ├── exception     # 自定义异常与全局异常处理
 ├── interceptor   # JWT 登录拦截器
 └── utils         # JwtUtil、UserContext（ThreadLocal）
-ai/               # Python AI 微服务（FastAPI + LangChain + Chroma + DeepSeek）
+ai/               # Python AI 微服务（FastAPI + LangChain + DeepSeek + MCP，7 Agent 流水线）
+frontend/         # Vue 3 前端（上传页 / 报告页 / 历史记录）
 ```
 
 ## 快速开始
@@ -135,7 +139,7 @@ tail -f app.log
 
 ## AI 服务（Python）
 
-AI 搜索由独立的 Python 微服务实现，需单独启动。
+简历分析 Agent 由独立的 Python 微服务实现，需单独启动。
 
 1. 进入 `ai/` 目录，创建虚拟环境并安装依赖
 
@@ -143,32 +147,33 @@ AI 搜索由独立的 Python 微服务实现，需单独启动。
 cd ai
 python -m venv venv
 .\venv\Scripts\Activate.ps1        # Windows PowerShell 激活
-pip install -r requirements.txt    # 首次会下载 torch，耗时较长
+pip install -r requirements.txt
 ```
 
 2. 配置密钥：复制 `ai/.env.example` 为 `ai/.env`，填入 `DEEPSEEK_API_KEY`（**不要提交 `.env`**，已加入 `.gitignore`）。
 
-3. 设置国内模型镜像（下载 bge 向量模型用，需在启动前的同一终端设置）
-
-```powershell
-$env:HF_ENDPOINT = "https://hf-mirror.com"
-```
-
-4. 启动服务并建索引（建索引前需先启动 Java 主服务 :9060）
+3. 启动服务
 
 ```bash
 uvicorn main:app --port 8000
-# 另开终端调用建索引
-curl.exe -X POST http://localhost:8000/index/rebuild
 ```
 
-5. 测试搜索
+4. 测试分析（传入本地 PDF 路径）
 
 ```bash
-curl.exe -X POST http://localhost:8000/ai/search -H "Content-Type: application/json" -d "{\"query\":\"南昌 Java 实习\"}"
+curl.exe -N -X POST http://localhost:8000/analyze/resume -H "Content-Type: application/json" -d "{\"pdf_path\":\"D:/path/to/resume.pdf\",\"target_position\":\"Java后端实习生\"}"
 ```
 
-> 也可直接访问 Java 网关：`GET http://localhost:9060/ai/search?query=南昌 Java 实习`
+> 正常使用走 Java 网关 `GET /api/resume/analyze/{id}`（带登录 token），Java 将 SSE 流逐帧转发给前端。
+> MCP Server 可独立运行：`python mcp_server.py`（stdio 模式，暴露 web_search / web_fetch 两个 Tool）。
+
+## 前端（Vue 3）
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173，已配置代理转发 /api、/user、/uploads 到 :9060
+```
 
 ## 主要接口
 
@@ -195,12 +200,16 @@ curl.exe -X POST http://localhost:8000/ai/search -H "Content-Type: application/j
 | PUT | `/user/profile` | 更新个人简历信息（仅本人，防篡改） | 是 |
 | GET | `/user/resume/{userId}` | HR 查看求职者简历（细粒度越权校验） | HR |
 | POST | `/upload` | 文件上传（头像/Logo/简历，扩展名白名单 + 大小限制） | 是 |
-| GET | `/position/all` | 全量上架职位（供 AI 建索引拉取） | 否 |
-| GET | `/ai/search` | AI 语义搜索网关（转发至 Python 服务） | 否 |
+| GET | `/position/all` | 全量上架职位 | 否 |
+| POST | `/api/resume/upload` | 上传 PDF 简历（multipart，≤5MB） | 是 |
+| GET | `/api/resume/analyze/{id}` | 触发分析，SSE 流式返回（step/result/done/error） | 是（本人） |
+| POST | `/api/resume/report/{id}` | 保存最终报告（前端收到 done 后回传） | 是（本人） |
+| GET | `/api/resume/reports` | 我的历史分析记录 | 是 |
+| GET | `/api/resume/report/{id}` | 单条分析详情（含报告） | 是（本人） |
 
-> 以下为 Python AI 服务（:8000）暴露的接口，由 Java 网关或前端直接调用：
+> 以下为 Python AI 服务（:8000）暴露的接口：
 
 | 方法 | 路径（Python:8000） | 说明 |
 |---|---|---|
-| POST | `/ai/search` | AI 语义搜索，返回 `{answer, sources}`（bge 向量检索 + DeepSeek 生成） |
-| POST | `/index/rebuild` | 重建向量索引（拉取 Java 全量职位并向量化存入 Chroma） |
+| POST | `/analyze/resume` | 7 Agent 简历分析，SSE 流式返回 |
+| GET | `/health` | 健康检查 |
