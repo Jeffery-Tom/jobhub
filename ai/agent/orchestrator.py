@@ -110,30 +110,38 @@ async def analyze_resume(
         resume_json = {"raw": parse_raw}
     yield _sse("result", {"step": "parsing", "content": resume_json})
 
-    # ===== 阶段 2：市场调研 / 项目审查 / 排版审查 =====
+    # ===== 阶段 2：市场调研 / 项目审查 / 排版审查（三者并行） =====
     yield _sse("step", {"step": "market_research", "stage": "2/4",
                         "message": "正在联网搜索目标岗位要求与优秀简历范例..."})
-    search_ctx = await asyncio.to_thread(_search_context, target_position)
-    market_json, market_raw = await _call(
-        _fill(prompts.MARKET_PROMPT, target_position=target, search_results=search_ctx),
-        0.3,
+    yield _sse("step", {"step": "project_review", "stage": "2/4",
+                        "message": "正在用 STAR 法则审查项目经历..."})
+    yield _sse("step", {"step": "layout_audit", "stage": "2/4",
+                        "message": "正在审查简历排版与可读性..."})
+
+    async def _run_market():
+        search_ctx = await asyncio.to_thread(_search_context, target_position)
+        return await _call(
+            _fill(prompts.MARKET_PROMPT, target_position=target, search_results=search_ctx),
+            0.3,
+        )
+
+    market_task = asyncio.create_task(_run_market())
+    review_task = asyncio.create_task(
+        _call(_fill(prompts.PROJECT_REVIEW_PROMPT, resume_json=resume_json), 0.3)
     )
+    layout_task = asyncio.create_task(
+        _call(_fill(prompts.LAYOUT_PROMPT, resume_text=resume_text), 0.3)
+    )
+
+    market_json, market_raw = await market_task
     yield _sse("result", {"step": "market_research",
                           "content": market_json if market_json is not None else market_raw})
 
-    yield _sse("step", {"step": "project_review", "stage": "2/4",
-                        "message": "正在用 STAR 法则审查项目经历..."})
-    review_json, review_raw = await _call(
-        _fill(prompts.PROJECT_REVIEW_PROMPT, resume_json=resume_json), 0.3
-    )
+    review_json, review_raw = await review_task
     yield _sse("result", {"step": "project_review",
                           "content": review_json if review_json is not None else review_raw})
 
-    yield _sse("step", {"step": "layout_audit", "stage": "2/4",
-                        "message": "正在审查简历排版与可读性..."})
-    layout_json, layout_raw = await _call(
-        _fill(prompts.LAYOUT_PROMPT, resume_text=resume_text), 0.3
-    )
+    layout_json, layout_raw = await layout_task
     yield _sse("result", {"step": "layout_audit",
                           "content": layout_json if layout_json is not None else layout_raw})
 
