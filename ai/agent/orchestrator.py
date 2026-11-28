@@ -84,6 +84,24 @@ async def _call(prompt: str, temperature: float) -> tuple[dict | None, str]:
     return await asyncio.to_thread(_invoke_json, prompt, temperature)
 
 
+def _flatten_scores(scores) -> dict:
+    """把评分统一成扁平 {total, completeness, professional, match, layout}。
+
+    兼容两种结构：
+    - 扁平（总编输出）：{total, completeness, professional, match, layout}
+    - 嵌套（评分 Agent 输出）：{completeness: {score, reason}, ...}
+    """
+    if not isinstance(scores, dict):
+        return {}
+    flat = {}
+    for key in ("completeness", "professional", "match", "layout"):
+        v = scores.get(key)
+        flat[key] = v.get("score") if isinstance(v, dict) else v
+    total = scores.get("total")
+    flat["total"] = total if isinstance(total, (int, float)) else None
+    return flat
+
+
 # ---------- 主流水线 ----------
 
 async def analyze_resume(
@@ -204,7 +222,7 @@ async def analyze_resume(
         "summary": editor_json.get("summary", ""),
         "highlights": editor_json.get("highlights", []),
         "suggestions": editor_json.get("suggestions", []),
-        "scores": editor_json.get("scores", {}),
+        "scores": _flatten_scores(editor_json.get("scores", {})),
         "details": {
             "parsed": resume_json,
             "market": market_json if market_json is not None else market_raw,

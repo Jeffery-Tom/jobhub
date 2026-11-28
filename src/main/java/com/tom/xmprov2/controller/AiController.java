@@ -8,6 +8,7 @@ import com.tom.xmprov2.entity.ResumeAnalysis;
 import com.tom.xmprov2.entity.Vo.ResumeReportVO;
 import com.tom.xmprov2.exception.CustomException;
 import com.tom.xmprov2.mapper.ResumeAnalysisMapper;
+import jakarta.annotation.PreDestroy;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
@@ -67,8 +68,8 @@ public class AiController {
 
     private static final long MAX_SIZE = 5 * 1024 * 1024; // 5MB
 
-    /** SSE 代理是阻塞读流，放独立线程池，不占 Tomcat 请求线程 */
-    private final ExecutorService executor = Executors.newCachedThreadPool();
+    /** SSE 代理是阻塞读流，放固定大小线程池：不占 Tomcat 请求线程，也避免无界线程耗尽资源 */
+    private final ExecutorService executor = Executors.newFixedThreadPool(8);
 
     // ==================== 上传 ====================
 
@@ -76,7 +77,7 @@ public class AiController {
     public Result upload(@RequestParam("file") MultipartFile file,
                          @Valid @ModelAttribute ResumeAnalysisDTO dto) {
         if (file == null || file.isEmpty()) {
-            throw new CustomException("500", "请选择要上传的简历文件");
+            throw new CustomException("400", "请选择要上传的简历文件");
         }
 
         // 只收 PDF（解析器只支持 PDF 文字层）
@@ -86,10 +87,10 @@ public class AiController {
             ext = original.substring(original.lastIndexOf(".") + 1).toLowerCase();
         }
         if (!"pdf".equals(ext)) {
-            throw new CustomException("500", "简历仅支持 PDF 格式");
+            throw new CustomException("400", "简历仅支持 PDF 格式");
         }
         if (file.getSize() > MAX_SIZE) {
-            throw new CustomException("500", "文件大小不能超过 5MB");
+            throw new CustomException("400", "文件大小不能超过 5MB");
         }
 
         // UUID 重命名落盘到 uploads/resume/
@@ -150,9 +151,7 @@ public class AiController {
                     while ((line = reader.readLine()) != null) {
                         if (line.isEmpty()) {
                             emitFrame(emitter, eventName, data);
-                            if ("error".equals(eventName)) {
-                                resumeAnalysisMapper.updateStatus(analysis.getId(), "FAILED");
-                            }
+                            handleFrame(analysis, eventName, data);
                             eventName = "message";
                             data.setLength(0);
                         } else if (line.startsWith("event:")) {
@@ -165,6 +164,7 @@ public class AiController {
                         }
                     }
                     emitFrame(emitter, eventName, data); // 兜底：结尾没空行的残帧
+                    handleFrame(analysis, eventName, data);
                 }
                 return null;
             });
@@ -189,13 +189,34 @@ public class AiController {
         emitter.send(SseEmitter.event().name(eventName).data(data.toString()));
     }
 
+    /** 按事件名处理：error 标记失败；done 自行解析 report 落库，不再依赖前端回传 */
+    private void handleFrame(ResumeAnalysis analysis, String eventName, StringBuilder data) {
+        if ("error".equals(eventName)) {
+            resumeAnalysisMapper.updateStatus(analysis.getId(), "FAILED");
+        } else if ("done".equals(eventName)) {
+            try {
+                Map<?, ?> frame = objectMapper.readValue(data.toString(), Map.class);
+                if (frame.get("report") instanceof Map<?, ?> report) {
+                    persistReport(analysis, report);
+                }
+            } catch (Exception e) {
+                // done 帧异常时标记失败，避免记录卡在 ANALYZING
+                resumeAnalysisMapper.updateStatus(analysis.getId(), "FAILED");
+            }
+        }
+    }
+
     // ==================== 报告存取 ====================
 
-    /** 前端收到 done 事件后把最终报告提交过来 */
+    /** 前端收到 done 事件后把最终报告提交过来（Java 已在 done 帧落库，这里作兜底/幂等重写） */
     @PostMapping("/report/{id}")
     public Result saveReport(@PathVariable Long id, @RequestBody Map<String, Object> report) {
-        ResumeAnalysis analysis = getOwned(id);
+        persistReport(getOwned(id), report);
+        return Result.success();
+    }
 
+    /** 解析 report 的四维评分并落库，状态置 DONE */
+    private void persistReport(ResumeAnalysis analysis, Map<?, ?> report) {
         analysis.setReportJson(toJson(report));
         Object scoresObj = report.get("scores");
         if (scoresObj instanceof Map<?, ?> scores) {
@@ -206,7 +227,6 @@ public class AiController {
             analysis.setScoreLayout(toDouble(scores.get("layout")));
         }
         resumeAnalysisMapper.updateReport(analysis);
-        return Result.success();
     }
 
     /** 当前用户的历史分析记录（不含报告正文） */
@@ -270,5 +290,10 @@ public class AiController {
 
     private Double toDouble(Object v) {
         return v instanceof Number n ? n.doubleValue() : null;
+    }
+
+    @PreDestroy
+    public void shutdown() {
+        executor.shutdown();
     }
 }
