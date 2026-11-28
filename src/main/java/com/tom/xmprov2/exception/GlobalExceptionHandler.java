@@ -28,7 +28,7 @@ public class GlobalExceptionHandler {
                 .findFirst()
                 .orElse("参数校验失败");
         log.warn("参数校验失败:{}", msg);
-        return Result.error("500", msg);
+        return Result.error("400", msg);
     }
 
     //处理未知的全局系统异常

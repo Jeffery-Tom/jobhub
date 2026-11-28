@@ -40,7 +40,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 简历分析 Agent 入口。
@@ -68,8 +71,11 @@ public class AiController {
 
     private static final long MAX_SIZE = 5 * 1024 * 1024; // 5MB
 
-    /** SSE 代理是阻塞读流，放固定大小线程池：不占 Tomcat 请求线程，也避免无界线程耗尽资源 */
-    private final ExecutorService executor = Executors.newFixedThreadPool(8);
+    /** SSE 代理是阻塞读流，用固定线程 + 有界队列的线程池，满了直接拒绝，避免任务无限堆积 */
+    private final ExecutorService executor = new ThreadPoolExecutor(
+            8, 8, 0L, TimeUnit.MILLISECONDS,
+            new LinkedBlockingQueue<>(32),
+            new ThreadPoolExecutor.AbortPolicy());
 
     // ==================== 上传 ====================
 
@@ -127,7 +133,23 @@ public class AiController {
 
         // 超时 10 分钟（正常分析 20-60 秒）
         SseEmitter emitter = new SseEmitter(10 * 60 * 1000L);
-        executor.execute(() -> streamFromPython(analysis, pdfPath, emitter));
+        // 超时/错误时把尚未完成的记录标记失败（已 DONE 的不会被改）
+        emitter.onTimeout(() -> resumeAnalysisMapper.markFailedIfAnalyzing(id));
+        emitter.onError(e -> resumeAnalysisMapper.markFailedIfAnalyzing(id));
+
+        try {
+            executor.execute(() -> streamFromPython(analysis, pdfPath, emitter));
+        } catch (RejectedExecutionException e) {
+            // 线程池已满：立即标记失败并回一条 error 事件
+            resumeAnalysisMapper.markFailedIfAnalyzing(id);
+            try {
+                emitter.send(SseEmitter.event().name("error")
+                        .data("{\"message\":\"当前分析任务过多，请稍后重试\"}"));
+            } catch (Exception ignored) {
+                // 客户端可能已断开
+            }
+            emitter.complete();
+        }
         return emitter;
     }
 
@@ -150,8 +172,9 @@ public class AiController {
                     String line;
                     while ((line = reader.readLine()) != null) {
                         if (line.isEmpty()) {
-                            emitFrame(emitter, eventName, data);
+                            // 先落库再转发：前端断开导致 send 抛异常时，done 帧也已持久化
                             handleFrame(analysis, eventName, data);
+                            emitFrame(emitter, eventName, data);
                             eventName = "message";
                             data.setLength(0);
                         } else if (line.startsWith("event:")) {
@@ -163,15 +186,16 @@ public class AiController {
                             data.append(line.substring(5).trim());
                         }
                     }
-                    emitFrame(emitter, eventName, data); // 兜底：结尾没空行的残帧
                     handleFrame(analysis, eventName, data);
+                    emitFrame(emitter, eventName, data); // 兜底：结尾没空行的残帧
                 }
                 return null;
             });
             emitter.complete();
         } catch (Exception e) {
-            // Python 没启动 / 中途挂掉；前端已断开时 send 会抛 IOException，同样走到这里
-            resumeAnalysisMapper.updateStatus(analysis.getId(), "FAILED");
+            // Python 没启动 / 中途挂掉 / 前端断开导致 send 抛 IOException
+            // 条件更新：仅在 ANALYZING 时才失败，已 DONE 的不覆盖
+            resumeAnalysisMapper.markFailedIfAnalyzing(analysis.getId());
             try {
                 emitter.send(SseEmitter.event().name("error")
                         .data("{\"message\":\"AI 服务不可用，请确认 Python 服务已启动\"}"));
@@ -192,7 +216,7 @@ public class AiController {
     /** 按事件名处理：error 标记失败；done 自行解析 report 落库，不再依赖前端回传 */
     private void handleFrame(ResumeAnalysis analysis, String eventName, StringBuilder data) {
         if ("error".equals(eventName)) {
-            resumeAnalysisMapper.updateStatus(analysis.getId(), "FAILED");
+            resumeAnalysisMapper.markFailedIfAnalyzing(analysis.getId());
         } else if ("done".equals(eventName)) {
             try {
                 Map<?, ?> frame = objectMapper.readValue(data.toString(), Map.class);
@@ -200,8 +224,8 @@ public class AiController {
                     persistReport(analysis, report);
                 }
             } catch (Exception e) {
-                // done 帧异常时标记失败，避免记录卡在 ANALYZING
-                resumeAnalysisMapper.updateStatus(analysis.getId(), "FAILED");
+                // done 帧解析失败时标记失败，避免记录卡在 ANALYZING
+                resumeAnalysisMapper.markFailedIfAnalyzing(analysis.getId());
             }
         }
     }

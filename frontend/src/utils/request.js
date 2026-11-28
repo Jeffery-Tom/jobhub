@@ -16,22 +16,27 @@ request.interceptors.response.use(
     const r = resp.data
     if (r && r.code !== undefined) {
       if (r.code === '200') return r.data
-      if (r.code === '401') {
-        localStorage.removeItem('token')
-        router.push('/login')
+      // silent：兜底类请求（如报告幂等回传）失败时不弹提示、不踢登录
+      if (!resp.config?.silent) {
+        if (r.code === '401') {
+          localStorage.removeItem('token')
+          router.push('/login')
+        }
+        ElMessage.error(r.msg || '请求失败')
       }
-      ElMessage.error(r.msg || '请求失败')
       return Promise.reject(new Error(r.msg || '请求失败'))
     }
     return r
   },
   (err) => {
-    const r = err.response?.data
-    if (r?.code === '401') {
-      localStorage.removeItem('token')
-      router.push('/login')
+    if (!err.config?.silent) {
+      const r = err.response?.data
+      if (r?.code === '401') {
+        localStorage.removeItem('token')
+        router.push('/login')
+      }
+      ElMessage.error(r?.msg || '网络错误，请稍后重试')
     }
-    ElMessage.error(r?.msg || '网络错误，请稍后重试')
     return Promise.reject(err)
   }
 )

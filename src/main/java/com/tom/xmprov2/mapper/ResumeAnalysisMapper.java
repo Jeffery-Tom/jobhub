@@ -30,4 +30,8 @@ public interface ResumeAnalysisMapper {
             "score_match = #{scoreMatch}, score_layout = #{scoreLayout}, status = 'DONE' " +
             "where id = #{id}")
     void updateReport(ResumeAnalysis analysis);
+
+    /** 仅当仍在 ANALYZING 时才置 FAILED，避免后失败的任务覆盖已成功的 DONE */
+    @Update("update resume_analysis set status = 'FAILED' where id = #{id} and status = 'ANALYZING'")
+    void markFailedIfAnalyzing(@Param("id") Long id);
 }

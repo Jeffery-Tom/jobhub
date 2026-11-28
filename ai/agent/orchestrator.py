@@ -17,7 +17,7 @@ from typing import AsyncGenerator
 from agent import prompts
 from services.llm import get_llm
 from tools.pdf_parser import PDFParseError, parse_pdf
-from tools.search import baidu_search
+from mcp_server import web_fetch_tool, web_search_tool
 
 
 # ---------- 工具函数 ----------
@@ -66,22 +66,46 @@ def _invoke_json(prompt: str, temperature: float) -> tuple[dict | None, str]:
 
 
 def _search_context(target_position: str) -> str:
-    """联网搜索目标岗位要求与优秀简历范例。失败静默降级为「无」。"""
+    """联网搜索目标岗位要求与优秀简历范例。失败静默降级为「无」。
+
+    通过 mcp_server.py 暴露的 LangChain Tool 调用（MCP Server 的进程内包装），
+    并对首条结果抓取正文做增强。
+    """
     if not target_position:
         return "无"
     try:
-        results = baidu_search(f"{target_position} 招聘要求 优秀简历 范例", 5)
+        raw = web_search_tool.invoke(
+            {"query": f"{target_position} 招聘要求 优秀简历 范例", "num": 5})
+        results = json.loads(raw) if raw else []
     except Exception:
         results = []
     if not results:
         return "无"
-    return "\n".join(
-        f"{i + 1}. {r['title']}：{r['snippet']}" for i, r in enumerate(results)
-    )
+
+    lines = [f"{i + 1}. {r.get('title', '')}：{r.get('snippet', '')}"
+             for i, r in enumerate(results)]
+
+    # 抓取首条结果正文做增强；抓取失败或命中反爬页时降级，仅保留摘要
+    try:
+        body = web_fetch_tool.invoke({"url": results[0].get("url", "")})
+        if body and len(body) > 200 and "百度安全验证" not in body:
+            lines.append(f"\n【首条结果正文摘要】{body[:500]}")
+    except Exception:
+        pass
+
+    return "\n".join(lines)
 
 
 async def _call(prompt: str, temperature: float) -> tuple[dict | None, str]:
     return await asyncio.to_thread(_invoke_json, prompt, temperature)
+
+
+def _to_num(v):
+    """把模型可能输出的数字/数字字符串统一成 float，失败返回 None。"""
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
 
 
 def _flatten_scores(scores) -> dict:
@@ -90,15 +114,15 @@ def _flatten_scores(scores) -> dict:
     兼容两种结构：
     - 扁平（总编输出）：{total, completeness, professional, match, layout}
     - 嵌套（评分 Agent 输出）：{completeness: {score, reason}, ...}
+    每个值统一转 float（兼容 "82.5" 这类字符串），无法转换的置 None。
     """
     if not isinstance(scores, dict):
         return {}
     flat = {}
     for key in ("completeness", "professional", "match", "layout"):
         v = scores.get(key)
-        flat[key] = v.get("score") if isinstance(v, dict) else v
-    total = scores.get("total")
-    flat["total"] = total if isinstance(total, (int, float)) else None
+        flat[key] = _to_num(v.get("score") if isinstance(v, dict) else v)
+    flat["total"] = _to_num(scores.get("total"))
     return flat
 
 
@@ -208,13 +232,13 @@ async def analyze_resume(
         0.3,
     )
 
-    # 总编也失败的最终兜底：用评分结果拼装最小报告
-    if editor_json is None:
+    # 总编失败或返回非对象（数组/标量）时的最终兜底：用评分结果拼装最小报告
+    if not isinstance(editor_json, dict):
         editor_json = {
-            "summary": editor_raw[:300],
+            "summary": (editor_raw or "")[:300],
             "highlights": [],
             "suggestions": [],
-            "scores": score_json if score_json is not None else {},
+            "scores": score_json if isinstance(score_json, dict) else {},
         }
 
     report = {

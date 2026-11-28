@@ -79,9 +79,8 @@ async function startAnalyze() {
 
     if (finalReport) {
       progress.value = 100
-      stepMsg.value = '正在保存报告...'
-      // 前端拿到 done 报告后入库（Python 不连 MySQL）
-      await request.post(`/api/resume/report/${id}`, finalReport)
+      // Java 已在 done 帧自行落库；这里仅作幂等兜底，静默失败，不阻塞展示
+      request.post(`/api/resume/report/${id}`, finalReport, { silent: true }).catch(() => {})
       analyzing.value = false // 先切回报告视图，chart 容器才会进 DOM
       await showReport(finalReport)
     } else if (!errorMsg.value) {
