@@ -1,9 +1,11 @@
 <script setup>
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request from '../utils/request'
+import { setAuth, homeForRole } from '../utils/auth'
 
+const route = useRoute()
 const router = useRouter()
 const mode = ref('login') // login | register
 
@@ -28,16 +30,16 @@ async function submit() {
     username: form.username,
     password: form.password
   })
-  localStorage.setItem('token', data.token)
-  localStorage.setItem('username', data.username)
-  router.push('/resume/upload')
+  setAuth(data)
+  ElMessage.success(`欢迎，${data.username}`)
+  router.push(route.query.redirect || homeForRole(data.role))
 }
 </script>
 
 <template>
   <div class="login-wrap">
     <el-card class="login-card">
-      <h2>JobHub · 简历智能分析</h2>
+      <h2>JobHub · 招聘平台</h2>
       <el-form label-width="0" @keyup.enter="submit">
         <el-form-item>
           <el-input v-model="form.username" placeholder="账号" />
@@ -48,7 +50,7 @@ async function submit() {
         <el-form-item v-if="mode === 'register'">
           <el-radio-group v-model="form.role">
             <el-radio value="SEEKER">求职者</el-radio>
-            <el-radio value="HR">HR</el-radio>
+            <el-radio value="HR">招聘者</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-button type="primary" class="full" @click="submit">
@@ -59,6 +61,9 @@ async function submit() {
         <a @click="mode = mode === 'login' ? 'register' : 'login'">
           {{ mode === 'login' ? '没有账号？注册' : '已有账号？登录' }}
         </a>
+      </div>
+      <div class="back">
+        <a @click="router.push('/jobs')">先去逛逛职位 →</a>
       </div>
     </el-card>
   </div>
@@ -75,4 +80,6 @@ h2 { text-align: center; margin: 8px 0 24px; font-size: 18px; }
 .full { width: 100%; }
 .switch { text-align: center; margin-top: 16px; }
 .switch a { color: #409eff; cursor: pointer; font-size: 13px; }
+.back { text-align: center; margin-top: 10px; }
+.back a { color: #909399; cursor: pointer; font-size: 12px; }
 </style>
