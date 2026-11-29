@@ -2,14 +2,14 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
-import { isLoggedIn, getRole, getUsername, clearAuth } from './utils/auth'
+import { auth, clearAuth } from './utils/auth'
 
 const route = useRoute()
 const router = useRouter()
 
-const logged = computed(() => isLoggedIn())
-const role = computed(() => getRole())
-const username = computed(() => getUsername())
+const logged = computed(() => !!auth.token)
+const role = computed(() => auth.role)
+const username = computed(() => auth.username)
 const isLogin = computed(() => route.path === '/login')
 // 已登录且不在登录页 → 展示侧边栏工作台
 const showShell = computed(() => !isLogin.value && logged.value)
