@@ -14,4 +14,7 @@ public class RegisterDTO {
 
     @NotBlank(message = "身份不能为空")
     private String role;
+
+    private String captchaId;
+    private String captchaCode;
 }

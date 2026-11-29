@@ -8,11 +8,14 @@ const role = getRole()
 const loading = ref(true)
 const hr = ref(null)
 const seeker = ref(null)
-const chartEl = ref(null)
-let chart = null
+const chartEl1 = ref(null)
+const chartEl2 = ref(null)
+let chart1 = null
+let chart2 = null
 
 function onResize() {
-  chart?.resize()
+  chart1?.resize()
+  chart2?.resize()
 }
 
 async function load() {
@@ -32,46 +35,63 @@ async function load() {
 }
 
 function render() {
-  if (!chartEl.value) return
-  chart?.dispose()
-  chart = echarts.init(chartEl.value)
-
   if (role === 'HR' && hr.value) {
     const positions = hr.value.positions || []
-    chart.setOption({
+    const titles = positions.map((p) => p.title)
+
+    chart1?.dispose()
+    chart1 = echarts.init(chartEl1.value)
+    chart1.setOption({
+      title: { text: '各职位投递数', left: 'center', textStyle: { fontSize: 14 } },
       tooltip: { trigger: 'axis' },
-      legend: { data: ['投递数', '浏览量'] },
-      grid: { left: 40, right: 20, top: 40, bottom: 60 },
-      xAxis: {
-        type: 'category',
-        data: positions.map((p) => p.title),
-        axisLabel: { interval: 0, rotate: positions.length > 4 ? 25 : 0 }
-      },
+      grid: { left: 40, right: 20, top: 50, bottom: 60 },
+      xAxis: { type: 'category', data: titles, axisLabel: { interval: 0, rotate: titles.length > 4 ? 25 : 0 } },
       yAxis: { type: 'value' },
-      series: [
-        { name: '投递数', type: 'bar', data: positions.map((p) => p.applyCount), itemStyle: { color: '#409eff' } },
-        { name: '浏览量', type: 'bar', data: positions.map((p) => p.views), itemStyle: { color: '#67c23a' } }
-      ]
+      series: [{ type: 'bar', data: positions.map((p) => p.applyCount), itemStyle: { color: '#409eff' } }]
     })
-  } else if (seeker.value) {
+
+    chart2?.dispose()
+    chart2 = echarts.init(chartEl2.value)
+    chart2.setOption({
+      title: { text: '各职位浏览量', left: 'center', textStyle: { fontSize: 14 } },
+      tooltip: { trigger: 'axis' },
+      grid: { left: 40, right: 20, top: 50, bottom: 60 },
+      xAxis: { type: 'category', data: titles, axisLabel: { interval: 0, rotate: titles.length > 4 ? 25 : 0 } },
+      yAxis: { type: 'value' },
+      series: [{ type: 'bar', data: positions.map((p) => p.views), itemStyle: { color: '#67c23a' } }]
+    })
+  } else if (role === 'SEEKER' && seeker.value) {
     const s = seeker.value
-    chart.setOption({
+    const names = ['待处理', '已查看', '邀约面试', '不合适']
+    const values = names.map((n) => s[n] || 0)
+    const colors = ['#909399', '#e6a23c', '#67c23a', '#f56c6c']
+
+    chart1?.dispose()
+    chart1 = echarts.init(chartEl1.value)
+    chart1.setOption({
+      title: { text: '投递状态占比', left: 'center', textStyle: { fontSize: 14 } },
       tooltip: { trigger: 'item' },
       legend: { bottom: 0 },
       series: [
         {
           type: 'pie',
-          radius: ['40%', '65%'],
-          center: ['50%', '45%'],
-          data: [
-            { name: '待处理', value: s['待处理'] || 0, itemStyle: { color: '#909399' } },
-            { name: '已查看', value: s['已查看'] || 0, itemStyle: { color: '#e6a23c' } },
-            { name: '邀约面试', value: s['邀约面试'] || 0, itemStyle: { color: '#67c23a' } },
-            { name: '不合适', value: s['不合适'] || 0, itemStyle: { color: '#f56c6c' } }
-          ],
+          radius: ['40%', '62%'],
+          center: ['50%', '48%'],
+          data: names.map((n, i) => ({ name: n, value: values[i], itemStyle: { color: colors[i] } })),
           label: { formatter: '{b}: {c}' }
         }
       ]
+    })
+
+    chart2?.dispose()
+    chart2 = echarts.init(chartEl2.value)
+    chart2.setOption({
+      title: { text: '投递状态数量', left: 'center', textStyle: { fontSize: 14 } },
+      tooltip: { trigger: 'axis' },
+      grid: { left: 40, right: 20, top: 50, bottom: 40 },
+      xAxis: { type: 'category', data: names },
+      yAxis: { type: 'value', minInterval: 1 },
+      series: [{ type: 'bar', data: values, itemStyle: { color: '#409eff' } }]
     })
   }
 }
@@ -79,7 +99,8 @@ function render() {
 onMounted(load)
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize)
-  chart?.dispose()
+  chart1?.dispose()
+  chart2?.dispose()
 })
 </script>
 
@@ -92,11 +113,11 @@ onBeforeUnmount(() => {
         <el-col :span="8"><el-card class="stat"><div class="num">{{ hr.totalViews }}</div><div class="label">总浏览量</div></el-card></el-col>
         <el-col :span="8"><el-card class="stat"><div class="num">{{ hr.totalApply }}</div><div class="label">总投递数</div></el-card></el-col>
       </el-row>
-      <el-card class="chart-card">
-        <h4>各职位投递 / 浏览对比</h4>
-        <div ref="chartEl" class="chart"></div>
-        <el-empty v-if="!hr.positions?.length" description="还没有发布职位" :image-size="80" />
-      </el-card>
+      <el-row :gutter="16" class="charts">
+        <el-col :span="12"><el-card><div ref="chartEl1" class="chart"></div></el-card></el-col>
+        <el-col :span="12"><el-card><div ref="chartEl2" class="chart"></div></el-card></el-col>
+      </el-row>
+      <el-empty v-if="!hr.positions?.length" description="还没有发布职位" :image-size="80" />
     </template>
 
     <!-- 求职者看板 -->
@@ -107,11 +128,11 @@ onBeforeUnmount(() => {
         <el-col :span="6"><el-card class="stat"><div class="num">{{ seeker['邀约面试'] }}</div><div class="label">邀约面试</div></el-card></el-col>
         <el-col :span="6"><el-card class="stat"><div class="num">{{ seeker['不合适'] }}</div><div class="label">不合适</div></el-card></el-col>
       </el-row>
-      <el-card class="chart-card">
-        <h4>投递状态分布</h4>
-        <div ref="chartEl" class="chart"></div>
-        <el-empty v-if="!seeker.total" description="还没有投递记录" :image-size="80" />
-      </el-card>
+      <el-row :gutter="16" class="charts">
+        <el-col :span="12"><el-card><div ref="chartEl1" class="chart"></div></el-card></el-col>
+        <el-col :span="12"><el-card><div ref="chartEl2" class="chart"></div></el-card></el-col>
+      </el-row>
+      <el-empty v-if="!seeker.total" description="还没有投递记录" :image-size="80" />
     </template>
   </div>
 </template>
@@ -120,7 +141,6 @@ onBeforeUnmount(() => {
 .stat { text-align: center; }
 .num { font-size: 32px; font-weight: 700; color: #409eff; }
 .label { color: #909399; font-size: 13px; margin-top: 6px; }
-.chart-card { margin-top: 16px; }
-h4 { margin: 0 0 8px; }
-.chart { width: 100%; height: 340px; }
+.charts { margin-top: 16px; }
+.chart { width: 100%; height: 320px; }
 </style>

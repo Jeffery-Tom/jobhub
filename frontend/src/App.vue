@@ -1,8 +1,9 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { auth, clearAuth } from './utils/auth'
+import request from './utils/request'
 
 const route = useRoute()
 const router = useRouter()
@@ -10,6 +11,22 @@ const router = useRouter()
 const logged = computed(() => !!auth.token)
 const role = computed(() => auth.role)
 const username = computed(() => auth.username)
+const avatar = ref('')
+
+async function loadMe() {
+  if (!auth.token) {
+    avatar.value = ''
+    return
+  }
+  try {
+    const d = await request.get('/user/me')
+    avatar.value = d.avatar || ''
+  } catch {
+    /* 拦截器已提示 */
+  }
+}
+watch(() => auth.token, loadMe)
+onMounted(loadMe)
 const isLogin = computed(() => route.path === '/login')
 // 已登录且不在登录页 → 展示侧边栏工作台
 const showShell = computed(() => !isLogin.value && logged.value)
@@ -68,8 +85,11 @@ function logout() {
     </aside>
     <div class="main">
       <header class="top">
-        <span class="crumb">{{ username }}</span>
-        <a class="logout" @click="logout">退出登录</a>
+        <div class="userbox">
+          <el-avatar :size="32" :src="avatar || undefined">{{ (username || '?').charAt(0) }}</el-avatar>
+          <span class="crumb">{{ username }}</span>
+        </div>
+        <el-button size="small" @click="logout">退出登录</el-button>
       </header>
       <section class="content">
         <router-view />
@@ -136,9 +156,8 @@ a { text-decoration: none; }
   gap: 16px;
   padding: 0 24px;
 }
+.userbox { display: flex; align-items: center; gap: 8px; }
 .crumb { color: #606266; font-size: 14px; }
-.logout { color: #909399; font-size: 14px; cursor: pointer; }
-.logout:hover { color: #409eff; }
 .content { padding: 24px; max-width: 1100px; width: 100%; margin: 0 auto; }
 
 /* ===== 游客布局 ===== */

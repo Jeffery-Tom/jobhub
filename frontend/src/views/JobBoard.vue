@@ -12,6 +12,7 @@ const pageSize = ref(10)
 
 const filters = reactive({ keyword: '', city: '', education: '' })
 const educationOptions = ['不限', '大专', '本科', '硕士', '博士']
+const cityOptions = ['北京', '上海', '广州', '深圳', '杭州', '成都', '武汉', '南京', '西安', '苏州']
 
 async function load() {
   loading.value = true
@@ -56,7 +57,9 @@ onMounted(load)
     <el-card class="filter-card">
       <div class="filters">
         <el-input v-model="filters.keyword" placeholder="职位 / 公司关键词" clearable class="kw" @keyup.enter="search" />
-        <el-input v-model="filters.city" placeholder="城市，如 北京" clearable class="city" @keyup.enter="search" />
+        <el-select v-model="filters.city" placeholder="城市" clearable filterable allow-create class="city">
+          <el-option v-for="c in cityOptions" :key="c" :label="c" :value="c" />
+        </el-select>
         <el-select v-model="filters.education" placeholder="学历" clearable class="edu">
           <el-option v-for="e in educationOptions" :key="e" :label="e" :value="e" />
         </el-select>

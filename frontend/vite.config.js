@@ -10,6 +10,7 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:9060',
       '/user': 'http://localhost:9060',
+      '/captcha': 'http://localhost:9060',
       '/uploads': 'http://localhost:9060',
       '/position': 'http://localhost:9060',
       '/company': 'http://localhost:9060',

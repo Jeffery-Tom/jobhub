@@ -13,6 +13,20 @@ const pos = ref(null)
 const loading = ref(true)
 const applying = ref(false)
 
+const companyDialog = ref(false)
+const companyDetail = ref(null)
+
+async function openCompany() {
+  if (!pos.value?.companyId) return
+  companyDialog.value = true
+  companyDetail.value = null
+  try {
+    companyDetail.value = await request.get(`/company/detail/${pos.value.companyId}`)
+  } catch {
+    companyDialog.value = false
+  }
+}
+
 async function load() {
   loading.value = true
   try {
@@ -60,7 +74,7 @@ onMounted(load)
               <el-tag v-if="pos.experience" size="small" type="info">{{ pos.experience }}</el-tag>
               <el-tag v-if="pos.education" size="small" type="info">{{ pos.education }}</el-tag>
             </div>
-            <div class="company" @click="router.push('/companies')">{{ pos.companyName || '未知公司' }} →</div>
+            <div class="company" @click="openCompany">{{ pos.companyName || '未知公司' }} →</div>
           </div>
           <div class="apply-box">
             <el-button type="primary" size="large" :loading="applying" @click="apply">
@@ -78,6 +92,15 @@ onMounted(load)
     </template>
 
     <el-empty v-else-if="!loading" description="职位不存在或已下架" />
+
+    <el-dialog v-model="companyDialog" :title="companyDetail?.name || '公司详情'" width="520px">
+      <div v-if="companyDetail">
+        <p class="cd-meta">{{ [companyDetail.city, companyDetail.industry, companyDetail.scale].filter(Boolean).join(' · ') || '暂无信息' }}</p>
+        <p class="cd-desc">{{ companyDetail.description || '暂无简介' }}</p>
+        <p class="cd-views">浏览热度：{{ companyDetail.views ?? 0 }}</p>
+      </div>
+      <el-skeleton v-else :rows="3" animated />
+    </el-dialog>
   </div>
 </template>
 
@@ -93,4 +116,7 @@ onMounted(load)
 .desc-card { margin-top: 16px; }
 h4 { margin: 0 0 12px; }
 .desc { white-space: pre-wrap; line-height: 1.8; color: #303133; }
+.cd-meta { color: #909399; font-size: 13px; margin: 0 0 12px; }
+.cd-desc { line-height: 1.8; color: #303133; white-space: pre-wrap; }
+.cd-views { color: #909399; font-size: 12px; }
 </style>

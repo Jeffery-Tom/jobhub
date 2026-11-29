@@ -26,6 +26,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns(                // 但这些放行
                         "/user/login",
                         "/user/register",
+                        "/captcha",
                         "/position/list",
                         "/position/detail/**",
                         "/position/all",

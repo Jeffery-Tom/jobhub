@@ -1,11 +1,24 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import request from '../utils/request'
 
 const list = ref([])
 const loading = ref(false)
 const dialog = ref(false)
 const detail = ref(null)
+const filters = reactive({ city: '', industry: '', keyword: '' })
+
+const cityOptions = computed(() => [...new Set(list.value.map((c) => c.city).filter(Boolean))])
+const industryOptions = computed(() => [...new Set(list.value.map((c) => c.industry).filter(Boolean))])
+
+const filtered = computed(() =>
+  list.value.filter((c) => {
+    if (filters.city && c.city !== filters.city) return false
+    if (filters.industry && c.industry !== filters.industry) return false
+    if (filters.keyword && !(c.name || '').includes(filters.keyword)) return false
+    return true
+  })
+)
 
 async function load() {
   loading.value = true
@@ -14,6 +27,12 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+function reset() {
+  filters.city = ''
+  filters.industry = ''
+  filters.keyword = ''
 }
 
 async function open(c) {
@@ -31,8 +50,21 @@ onMounted(load)
 
 <template>
   <div v-loading="loading">
+    <el-card class="filter-card">
+      <div class="filters">
+        <el-input v-model="filters.keyword" placeholder="公司名称关键词" clearable class="kw" />
+        <el-select v-model="filters.city" placeholder="城市" clearable filterable class="sel">
+          <el-option v-for="c in cityOptions" :key="c" :label="c" :value="c" />
+        </el-select>
+        <el-select v-model="filters.industry" placeholder="行业" clearable filterable class="sel">
+          <el-option v-for="i in industryOptions" :key="i" :label="i" :value="i" />
+        </el-select>
+        <el-button @click="reset">重置</el-button>
+      </div>
+    </el-card>
+
     <el-row :gutter="16">
-      <el-col v-for="c in list" :key="c.id" :xs="24" :sm="12" :md="8">
+      <el-col v-for="c in filtered" :key="c.id" :xs="24" :sm="12" :md="8">
         <el-card shadow="hover" class="company-card" @click="open(c)">
           <div class="head">
             <el-avatar :size="44" :src="c.logo || undefined" shape="square">
@@ -49,7 +81,7 @@ onMounted(load)
       </el-col>
     </el-row>
 
-    <el-empty v-if="!loading && list.length === 0" description="暂无公司" />
+    <el-empty v-if="!loading && filtered.length === 0" description="没有符合条件的公司" />
 
     <el-dialog v-model="dialog" :title="detail?.name || '公司详情'" width="560px">
       <div v-if="detail">
@@ -63,6 +95,10 @@ onMounted(load)
 </template>
 
 <style scoped>
+.filter-card { margin-bottom: 16px; }
+.filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.kw { width: 220px; }
+.sel { width: 150px; }
 .company-card { margin-bottom: 16px; cursor: pointer; }
 .head { display: flex; gap: 12px; align-items: center; }
 .names { min-width: 0; }
