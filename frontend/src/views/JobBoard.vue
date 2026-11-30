@@ -13,6 +13,7 @@ const pageSize = ref(12)
 const filters = reactive({ keyword: '', city: '', education: '' })
 const educationOptions = ['不限', '大专', '本科', '硕士', '博士']
 const cityOptions = ['北京', '上海', '广州', '深圳', '杭州', '成都', '武汉', '南京', '西安', '苏州']
+const hotTags = ['Java开发', '前端', '产品经理', 'AI/算法', 'Python', '测试', '设计', '数据分析', '运维', '实习生', '全栈', 'C++']
 
 async function load() {
   loading.value = true
@@ -38,6 +39,11 @@ onMounted(load)
 
 <template>
   <div>
+    <!-- 热门分类 -->
+    <div class="hot-bar">
+      <span class="hot-label">热门：</span>
+      <span v-for="t in hotTags" :key="t" class="hot-tag" :class="{ on: filters.keyword === t }" @click="filters.keyword === t ? (filters.keyword = '') : (filters.keyword = t); search()">{{ t }}</span>
+    </div>
     <!-- 筛选栏 -->
     <div class="filter-bar">
       <el-input v-model="filters.keyword" placeholder="职位 / 公司关键词" clearable class="kw" @keyup.enter="search" size="large" />
@@ -91,6 +97,20 @@ onMounted(load)
 </template>
 
 <style scoped>
+/* ===== 热门标签 ===== */
+.hot-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.hot-label { color: var(--c-text-2); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.hot-tag {
+  font-size: 13px; padding: 5px 14px; border-radius: 20px; cursor: pointer; font-weight: 500;
+  background: var(--c-surface); border: 1px solid var(--c-border); color: var(--c-text-2);
+  transition: all .18s ease;
+}
+.hot-tag:hover { border-color: var(--c-accent); color: var(--c-accent); }
+.hot-tag.on { background: var(--c-accent); color: #fff; border-color: var(--c-accent); }
+
 /* ===== 筛选栏 ===== */
 .filter-bar {
   display: flex; gap: 10px; flex-wrap: wrap; align-items: center;

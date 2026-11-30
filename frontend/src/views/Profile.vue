@@ -8,6 +8,7 @@ const isSeeker = computed(() => auth.role === 'SEEKER')
 const roleLabel = computed(() => (auth.role === 'HR' ? '招聘者' : '求职者'))
 const loading = ref(false)
 const saving = ref(false)
+const avatarPreview = ref('')
 
 const form = reactive({
   name: '',
@@ -42,6 +43,7 @@ async function load() {
       introduce: d.introduce || '',
       resumeFile: d.resumeFile || ''
     })
+    avatarPreview.value = d.avatar || ''
   } finally {
     loading.value = false
   }
@@ -51,10 +53,13 @@ async function uploadFile(option, field) {
   const fd = new FormData()
   fd.append('file', option.file)
   try {
-    form[field] = await request.post('/upload', fd)
+    const url = await request.post('/upload', fd)
+    form[field] = url
+    if (field === 'avatar') avatarPreview.value = url
+    option.onSuccess()
     ElMessage.success('上传成功')
-  } catch {
-    /* 拦截器已提示 */
+  } catch (e) {
+    option.onError(e)
   }
 }
 
@@ -81,7 +86,7 @@ onMounted(load)
     <el-form label-width="90px" class="form">
       <el-form-item label="头像">
         <div class="avatar-row">
-          <el-avatar :size="64" :src="form.avatar || undefined">{{ (form.name || auth.username || '?').charAt(0) }}</el-avatar>
+          <el-avatar :size="64" :src="avatarPreview || form.avatar || undefined">{{ (form.name || auth.username || '?').charAt(0) }}</el-avatar>
           <el-upload :show-file-list="false" accept="image/*" :http-request="(o) => uploadFile(o, 'avatar')">
             <el-button size="small">上传头像</el-button>
           </el-upload>

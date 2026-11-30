@@ -258,8 +258,13 @@ a { text-decoration: none; }
   box-shadow: 0 1px 3px rgba(0,0,0,0.03);
   z-index: 10;
 }
-.userbox { display: flex; align-items: center; gap: 10px; }
-.crumb { color: var(--c-text-2); font-size: 14px; font-weight: 500; }
+.userbox {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  padding: 4px 10px; border-radius: 8px; transition: all .2s ease;
+}
+.userbox:hover { background: #f1f5f9; }
+.userbox:hover .crumb { color: var(--c-accent); }
+.crumb { color: var(--c-text-2); font-size: 14px; font-weight: 500; transition: color .2s; }
 .btn-logout { border-color: var(--c-border) !important; color: var(--c-text-2); }
 .btn-logout:hover { color: var(--c-red); border-color: var(--c-red) !important; }
 .content { padding: 28px; flex: 1; }
