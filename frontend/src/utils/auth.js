@@ -18,7 +18,8 @@ export const auth = reactive({
   token: valid ? storedToken : '',
   userId: valid ? Number(localStorage.getItem('userId') || 0) : 0,
   username: valid ? localStorage.getItem('username') || '' : '',
-  role: valid ? storedRole : ''
+  role: valid ? storedRole : '',
+  avatar: ''
 })
 
 export const getToken = () => auth.token

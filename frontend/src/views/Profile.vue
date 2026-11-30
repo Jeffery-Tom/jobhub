@@ -68,6 +68,7 @@ async function save() {
   try {
     await request.put('/user/profile', form)
     ElMessage.success('保存成功')
+    auth.avatar = form.avatar
   } finally {
     saving.value = false
   }

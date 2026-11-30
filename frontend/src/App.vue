@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch, onMounted } from 'vue'
+import { computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { auth, clearAuth } from './utils/auth'
@@ -11,11 +11,10 @@ const router = useRouter()
 const logged = computed(() => !!auth.token)
 const role = computed(() => auth.role)
 const username = computed(() => auth.username)
-const avatar = ref('')
 
 async function loadMe() {
-  if (!auth.token) { avatar.value = ''; return }
-  try { const d = await request.get('/user/me'); avatar.value = d.avatar || '' } catch {}
+  if (!auth.token) { auth.avatar = ''; return }
+  try { const d = await request.get('/user/me'); auth.avatar = d.avatar || '' } catch {}
 }
 watch(() => auth.token, loadMe)
 onMounted(loadMe)
@@ -80,7 +79,7 @@ function logout() {
     <div class="main">
       <header class="top">
         <div class="userbox" @click="router.push('/profile')">
-          <el-avatar :size="34" :src="avatar || undefined">{{ (username || '?').charAt(0).toUpperCase() }}</el-avatar>
+          <el-avatar :size="34" :src="auth.avatar || undefined">{{ (username || '?').charAt(0).toUpperCase() }}</el-avatar>
           <span class="crumb">{{ username }}</span>
         </div>
         <el-button class="btn-logout" size="small" plain @click="logout">退出登录</el-button>
