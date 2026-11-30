@@ -7,8 +7,6 @@ import com.tom.xmprov2.dto.ProfileUpdateDTO;
 import com.tom.xmprov2.dto.RegisterDTO;
 import com.tom.xmprov2.entity.User;
 import com.tom.xmprov2.entity.Vo.LoginVO;
-import com.tom.xmprov2.exception.CustomException;
-import com.tom.xmprov2.service.CaptchaService;
 import com.tom.xmprov2.service.UserService;
 import com.tom.xmprov2.utils.JwtUtil;
 import jakarta.annotation.Resource;
@@ -25,17 +23,11 @@ public class UserController {
     @Resource
     private JwtUtil jwt;
 
-    @Resource
-    private CaptchaService captchaService;
-
     /*
     * 注册 相当于新增 POST请求
     * */
     @PostMapping("/register")
     public Result register(@RequestBody @Valid RegisterDTO dto) {
-        if (!captchaService.verify(dto.getCaptchaId(), dto.getCaptchaCode())) {
-            throw new CustomException("400", "验证码错误或已过期");
-        }
         User user = new User();
         user.setUsername(dto.getUsername());
         user.setPassword(dto.getPassword());
@@ -49,9 +41,6 @@ public class UserController {
     * */
     @PostMapping("/login")
     public Result login(@RequestBody @Valid LoginDTO dto) {
-        if (!captchaService.verify(dto.getCaptchaId(), dto.getCaptchaCode())) {
-            throw new CustomException("400", "验证码错误或已过期");
-        }
         User db = userService.login(dto.getUsername(), dto.getPassword());
 
         LoginVO vo = new LoginVO();

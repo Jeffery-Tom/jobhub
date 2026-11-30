@@ -51,7 +51,7 @@ onMounted(load)
           <div class="hc-company" @click="openCompany">🏢 {{ pos.companyName || '未知公司' }} <span class="hc-more">查看详情 →</span></div>
         </div>
         <div class="hc-action">
-          <el-button type="primary" size="large" class="btn-apply" :loading="applying" @click="apply" :disabled="auth.token && auth.role === 'HR'">
+          <el-button type="primary" size="large" class="btn-apply" :loading="applying" @click="apply">
             {{ !auth.token ? '登录后投递' : auth.role === 'SEEKER' ? '🚀 立即投递' : '招聘者不可投递' }}
           </el-button>
           <div class="hc-counts">👁 浏览 {{ pos.views ?? 0 }} &nbsp;·&nbsp; 📨 投递 {{ pos.applyCount ?? 0 }}</div>

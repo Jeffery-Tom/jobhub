@@ -79,7 +79,7 @@ function logout() {
     </aside>
     <div class="main">
       <header class="top">
-        <div class="userbox">
+        <div class="userbox" @click="router.push('/profile')">
           <el-avatar :size="34" :src="avatar || undefined">{{ (username || '?').charAt(0).toUpperCase() }}</el-avatar>
           <span class="crumb">{{ username }}</span>
         </div>
@@ -184,6 +184,9 @@ a { text-decoration: none; }
   transform: translateY(-1px);
   box-shadow: 0 4px 16px rgba(245,158,11,0.35) !important;
 }
+.el-button.is-link { color: #2563eb !important; font-weight: 500 !important; }
+.el-button.is-link:hover { color: #1d4ed8 !important; }
+.el-button.is-link.el-button--danger { color: var(--c-red) !important; }
 .el-tag { border-radius: 6px !important; font-weight: 500 !important; }
 .el-input__wrapper, .el-textarea__inner {
   border-radius: var(--radius-sm) !important;

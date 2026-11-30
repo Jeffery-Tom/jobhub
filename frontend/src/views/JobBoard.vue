@@ -8,7 +8,7 @@ const loading = ref(false)
 const list = ref([])
 const total = ref(0)
 const pageNum = ref(1)
-const pageSize = ref(10)
+const pageSize = ref(12)
 
 const filters = reactive({ keyword: '', city: '', education: '' })
 const educationOptions = ['不限', '大专', '本科', '硕士', '博士']
@@ -51,46 +51,41 @@ onMounted(load)
       <el-button size="large" @click="reset">重置</el-button>
     </div>
 
-    <!-- 职位列表 -->
-    <div v-loading="loading" class="list">
-      <article
-        v-for="p in list" :key="p.id"
-        class="job-item"
-        @click="router.push(`/jobs/${p.id}`)"
-      >
-        <div class="ji-left">
-          <div class="ji-top">
-            <h3 class="ji-title">{{ p.title }}</h3>
-            <span class="ji-salary">{{ p.salary || '面议' }}</span>
+    <!-- 职位网格 -->
+    <div v-loading="loading" class="job-grid">
+      <el-row :gutter="16">
+        <el-col v-for="p in list" :key="p.id" :xs="24" :sm="12" :md="8" class="col">
+          <div class="job-card" @click="router.push(`/jobs/${p.id}`)">
+            <!-- 公司区 -->
+            <div class="jc-company">
+              <el-avatar :size="40" shape="square" class="jc-avatar">{{ (p.companyName || '?').charAt(0) }}</el-avatar>
+              <span class="jc-cname">{{ p.companyName || '未知公司' }}</span>
+            </div>
+            <!-- 职位名 -->
+            <h3 class="jc-title">{{ p.title }}</h3>
+            <!-- 薪资 -->
+            <div class="jc-salary">{{ p.salary || '面议' }}</div>
+            <!-- 标签 -->
+            <div class="jc-tags">
+              <span v-if="p.city" class="jc-tag">📍 {{ p.city }}</span>
+              <span v-if="p.experience" class="jc-tag">⏱ {{ p.experience }}</span>
+              <span v-if="p.education" class="jc-tag">🎓 {{ p.education }}</span>
+            </div>
+            <!-- 统计 -->
+            <div class="jc-foot">
+              <span>👁 {{ p.views ?? 0 }}</span>
+              <span>📨 {{ p.applyCount ?? 0 }}</span>
+            </div>
           </div>
-          <div class="ji-company">🏢 {{ p.companyName || '未知公司' }}</div>
-          <div class="ji-tags">
-            <span v-if="p.city" class="ji-tag">{{ p.city }}</span>
-            <span v-if="p.experience" class="ji-tag">{{ p.experience }}</span>
-            <span v-if="p.education" class="ji-tag">{{ p.education }}</span>
-          </div>
-        </div>
-        <div class="ji-right">
-          <div class="ji-stat">
-            <span class="ji-stat-num">{{ p.views ?? 0 }}</span>
-            <span class="ji-stat-label">浏览</span>
-          </div>
-          <div class="ji-stat">
-            <span class="ji-stat-num">{{ p.applyCount ?? 0 }}</span>
-            <span class="ji-stat-label">投递</span>
-          </div>
-        </div>
-      </article>
+        </el-col>
+      </el-row>
       <el-empty v-if="!loading && list.length === 0" description="没有找到符合条件的职位" :image-size="100" />
     </div>
 
     <div class="pager">
-      <el-pagination
-        v-if="total > 0"
-        layout="total, prev, pager, next"
+      <el-pagination v-if="total > 0" layout="total, prev, pager, next"
         :total="total" :page-size="pageSize" :current-page="pageNum"
-        @current-change="onPage" background
-      />
+        @current-change="onPage" background />
     </div>
   </div>
 </template>
@@ -106,46 +101,41 @@ onMounted(load)
 .city { width: 150px; }
 .edu { width: 120px; }
 
-/* ===== 职位卡片 ===== */
-.list { min-height: 160px; }
-.job-item {
-  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+/* ===== 网格 ===== */
+.job-grid { min-height: 200px; }
+.col { margin-bottom: 16px; }
+.job-card {
   background: var(--c-surface); border: 1px solid var(--c-border);
-  border-radius: var(--radius); padding: 20px 24px; margin-bottom: 12px;
-  cursor: pointer; transition: all .2s ease;
-  position: relative;
+  border-radius: var(--radius); padding: 20px; cursor: pointer;
+  transition: all .22s ease; position: relative; height: 100%;
 }
-.job-item::before {
+.job-card::before {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
   border-radius: 3px 0 0 3px; background: transparent; transition: background .2s;
 }
-.job-item:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
-  border-color: transparent;
+.job-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg); border-color: transparent;
 }
-.job-item:hover::before { background: var(--c-accent); }
+.job-card:hover::before { background: var(--c-accent); }
 
-.ji-left { flex: 1; min-width: 0; }
-.ji-top { display: flex; align-items: baseline; gap: 14px; margin-bottom: 8px; }
-.ji-title { margin: 0; font-size: 17px; font-weight: 700; color: var(--c-text); }
-.ji-salary {
-  font-family: var(--font-en); font-size: 18px; font-weight: 700;
-  background: linear-gradient(135deg, #f59e0b, #d97706);
+.jc-company { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.jc-avatar { background: linear-gradient(135deg, #6366f1, #8b5cf6) !important; color: #fff; font-weight: 700; border-radius: 8px !important; }
+.jc-cname { font-size: 13px; color: var(--c-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.jc-title { margin: 0 0 10px; font-size: 16px; font-weight: 700; color: var(--c-text); line-height: 1.4; }
+.jc-salary {
+  font-family: var(--font-en); font-size: 20px; font-weight: 800;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  background-clip: text; white-space: nowrap;
+  background-clip: text; margin-bottom: 10px;
 }
-.ji-company { color: var(--c-text-2); font-size: 13px; margin-bottom: 10px; }
-.ji-tags { display: flex; gap: 8px; flex-wrap: wrap; }
-.ji-tag {
-  font-size: 12px; padding: 3px 10px; border-radius: 6px;
+.jc-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.jc-tag {
+  font-size: 12px; padding: 2px 8px; border-radius: 5px;
   background: #f1f5f9; color: var(--c-text-2); font-weight: 500;
 }
+.jc-foot { display: flex; gap: 20px; color: var(--c-text-3); font-size: 12px; }
 
-.ji-right { display: flex; gap: 24px; flex-shrink: 0; }
-.ji-stat { text-align: center; }
-.ji-stat-num { display: block; font-family: var(--font-en); font-size: 22px; font-weight: 700; color: var(--c-text); }
-.ji-stat-label { font-size: 11px; color: var(--c-text-3); }
-
-.pager { display: flex; justify-content: center; margin-top: 20px; }
+.pager { display: flex; justify-content: center; margin-top: 24px; }
 </style>
