@@ -85,65 +85,53 @@ async function submit() {
 
 <template>
   <div class="page">
-    <!-- 左屏：品牌展示 -->
-    <div class="brand-panel">
-      <div class="bg-glow bg-g1"></div>
-      <div class="bg-glow bg-g2"></div>
-      <div class="bg-glow bg-g3"></div>
-      <div class="bp-content">
-        <div class="bp-brand">
-          <span class="bp-logo">JobHub</span>
-          <span class="bp-dot"></span>
-        </div>
-        <p class="bp-tagline">连接每一个更好的机会</p>
+    <div class="bg-glow bg-g1"></div>
+    <div class="bg-glow bg-g2"></div>
+    <div class="bg-glow bg-g3"></div>
 
-        <div class="bp-features">
-          <div class="bf-item">
-            <span class="bf-icon">🤖</span>
-            <div>
-              <div class="bf-title">AI 智能简历分析</div>
-              <div class="bf-desc">7 Agent 协作，四维度精准评分</div>
-            </div>
-          </div>
-          <div class="bf-item">
-            <span class="bf-icon">💼</span>
-            <div>
-              <div class="bf-title">海量优质职位</div>
-              <div class="bf-desc">覆盖 10+ 行业，每日更新</div>
-            </div>
-          </div>
-          <div class="bf-item">
-            <span class="bf-icon">⚡</span>
-            <div>
-              <div class="bf-title">实时投递追踪</div>
-              <div class="bf-desc">状态变更即时可见</div>
-            </div>
+    <!-- 左上品牌 -->
+    <div class="bp-top">
+      <span class="bp-logo">JobHub</span>
+      <span class="bp-dot"></span>
+    </div>
+
+    <!-- 居中偏左介绍 -->
+    <div class="bp-center">
+      <p class="bp-tagline">连接每一个更好的机会</p>
+      <div class="bp-features">
+        <div class="bf-item">
+          <span class="bf-icon">🤖</span>
+          <div>
+            <div class="bf-title">AI 智能简历分析</div>
+            <div class="bf-desc">7 Agent 协作，四维度精准评分</div>
           </div>
         </div>
-
-        <div class="bp-stats">
-          <div class="bs-item">
-            <span class="bs-num">100+</span>
-            <span class="bs-label">入驻企业</span>
-          </div>
-          <div class="bs-divider"></div>
-          <div class="bs-item">
-            <span class="bs-num">500+</span>
-            <span class="bs-label">在线职位</span>
-          </div>
-          <div class="bs-divider"></div>
-          <div class="bs-item">
-            <span class="bs-num">2,000+</span>
-            <span class="bs-label">求职者</span>
+        <div class="bf-item">
+          <span class="bf-icon">💼</span>
+          <div>
+            <div class="bf-title">海量优质职位</div>
+            <div class="bf-desc">覆盖 10+ 行业，每日更新</div>
           </div>
         </div>
-
-        <div class="bp-quote">「让每一次求职都更有方向」</div>
+        <div class="bf-item">
+          <span class="bf-icon">⚡</span>
+          <div>
+            <div class="bf-title">实时投递追踪</div>
+            <div class="bf-desc">状态变更即时可见</div>
+          </div>
+        </div>
+      </div>
+      <div class="bp-stats">
+        <div class="bs-item"><span class="bs-num">100+</span><span class="bs-label">入驻企业</span></div>
+        <div class="bs-divider"></div>
+        <div class="bs-item"><span class="bs-num">500+</span><span class="bs-label">在线职位</span></div>
+        <div class="bs-divider"></div>
+        <div class="bs-item"><span class="bs-num">2,000+</span><span class="bs-label">求职者</span></div>
       </div>
     </div>
 
-    <!-- 右屏：登录卡片 -->
-    <div class="login-panel">
+    <!-- 右侧登录卡片 -->
+    <div class="card-wrap">
       <el-card class="card" shadow="always">
         <h2 class="title">{{ mode === 'login' ? '欢迎回来' : '创建账号' }}</h2>
         <p class="sub">{{ mode === 'login' ? '登录你的账户，继续求职或招聘' : '一分钟注册，开启新的职业旅程' }}</p>
@@ -183,42 +171,45 @@ async function submit() {
 </template>
 
 <style scoped>
-/* ===== 全屏分栏 ===== */
-.page { display: flex; min-height: 100vh; }
-/* ===== 左屏：品牌展示 ===== */
-.brand-panel {
-  flex: 0 0 55%; position: relative; overflow: hidden;
-  background: linear-gradient(162deg, #0f172a 0%, #1e293b 35%, #1e1b4b 65%, #431407 100%);
-  display: flex; align-items: center; justify-content: center;
+/* ===== 全屏统一背景 ===== */
+.page {
+  position: relative; min-height: 100vh; overflow: hidden;
+  background: linear-gradient(145deg, #0f172a 0%, #1e293b 25%, #1e1b4b 55%, #2d1b0e 100%);
+  display: flex; align-items: center;
 }
-.bg-glow { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.18; }
-.bg-g1 { width: 500px; height: 500px; background: #f59e0b; top: -100px; right: -80px; }
-.bg-g2 { width: 350px; height: 350px; background: #6366f1; bottom: -60px; left: -40px; }
-.bg-g3 { width: 220px; height: 220px; background: #10b981; top: 50%; left: 60%; }
-.bp-content { position: relative; z-index: 2; padding: 60px; max-width: 480px; }
-.bp-brand { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px; }
-.bp-logo { font-family: var(--font-en); font-size: 54px; font-weight: 800; color: #fff; letter-spacing: -0.04em; }
-.bp-dot { width: 14px; height: 14px; border-radius: 7px; background: #f59e0b; box-shadow: 0 0 24px rgba(245,158,11,0.6); }
-.bp-tagline { color: rgba(255,255,255,0.5); font-size: 16px; margin: 0 0 48px; }
+.bg-glow { position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0.14; }
+.bg-g1 { width: 600px; height: 600px; background: #f59e0b; top: -120px; right: 10%; }
+.bg-g2 { width: 400px; height: 400px; background: #6366f1; bottom: -80px; left: -40px; }
+.bg-g3 { width: 250px; height: 250px; background: #10b981; top: 50%; left: 55%; }
 
-.bp-features { display: flex; flex-direction: column; gap: 28px; margin-bottom: 48px; }
-.bf-item { display: flex; gap: 16px; align-items: flex-start; }
-.bf-icon { font-size: 28px; flex-shrink: 0; margin-top: 2px; }
-.bf-title { color: #fff; font-size: 16px; font-weight: 600; margin-bottom: 4px; }
-.bf-desc { color: rgba(255,255,255,0.4); font-size: 13px; }
+/* ===== 左上品牌 ===== */
+.bp-top {
+  position: absolute; top: 40px; left: 60px; z-index: 2;
+  display: flex; align-items: baseline; gap: 10px;
+}
+.bp-logo { font-family: var(--font-en); font-size: 42px; font-weight: 800; color: #fff; letter-spacing: -0.03em; }
+.bp-dot { width: 10px; height: 10px; border-radius: 5px; background: #f59e0b; box-shadow: 0 0 16px rgba(245,158,11,0.5); }
 
-.bp-stats { display: flex; align-items: center; gap: 20px; margin-bottom: 36px; }
+/* ===== 居中偏左介绍 ===== */
+.bp-center {
+  position: absolute; left: 10%; top: 50%; transform: translateY(-50%); z-index: 2;
+  max-width: 420px;
+}
+.bp-tagline { color: rgba(255,255,255,0.55); font-size: 16px; margin: 0 0 36px; }
+.bp-features { display: flex; flex-direction: column; gap: 24px; margin-bottom: 36px; }
+.bf-item { display: flex; gap: 14px; align-items: flex-start; }
+.bf-icon { font-size: 26px; flex-shrink: 0; margin-top: 2px; }
+.bf-title { color: #fff; font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+.bf-desc { color: rgba(255,255,255,0.35); font-size: 13px; }
+.bp-stats { display: flex; align-items: center; gap: 18px; }
 .bs-item { text-align: center; }
-.bs-num { display: block; font-family: var(--font-en); font-size: 28px; font-weight: 800; color: #fbbf24; }
-.bs-label { font-size: 12px; color: rgba(255,255,255,0.35); margin-top: 4px; display: block; }
-.bs-divider { width: 1px; height: 36px; background: rgba(255,255,255,0.12); }
+.bs-num { display: block; font-family: var(--font-en); font-size: 26px; font-weight: 800; color: #fbbf24; }
+.bs-label { font-size: 11px; color: rgba(255,255,255,0.3); margin-top: 3px; display: block; }
+.bs-divider { width: 1px; height: 32px; background: rgba(255,255,255,0.1); }
 
-.bp-quote { color: rgba(255,255,255,0.25); font-size: 13px; font-style: italic; }
-
-/* ===== 右屏：登录区 ===== */
-.login-panel {
-  flex: 0 0 45%; display: flex; align-items: center; justify-content: center;
-  background: var(--c-surface); padding: 40px;
+/* ===== 右侧卡片 ===== */
+.card-wrap {
+  position: absolute; right: 8%; top: 50%; transform: translateY(-50%); z-index: 3;
 }
 .card { width: 400px; padding: 8px; }
 .title { font-family: var(--font-en); font-size: 22px; font-weight: 700; margin: 0 0 6px; }
@@ -239,15 +230,13 @@ async function submit() {
 .bypass { text-align: center; margin-top: 8px; }
 .bypass a { color: var(--c-text-3); cursor: pointer; font-size: 12px; }
 
-@media (max-width: 860px) {
-  .page { flex-direction: column; }
-  .brand-panel { flex: 0 0 auto; padding: 40px 24px; }
-  .bp-content { padding: 0; max-width: 100%; text-align: center; }
-  .bp-brand { justify-content: center; }
+@media (max-width: 900px) {
+  .page { flex-direction: column; align-items: center; padding: 24px; }
+  .bp-top { position: static; margin-bottom: 24px; text-align: center; }
+  .bp-center { position: static; transform: none; text-align: center; max-width: 100%; margin-bottom: 32px; }
   .bp-stats { justify-content: center; }
-  .bp-features { align-items: center; }
   .bf-item { flex-direction: column; align-items: center; text-align: center; }
-  .login-panel { flex: 1; padding: 24px; }
+  .card-wrap { position: static; transform: none; }
   .card { width: 100%; max-width: 380px; }
 }
 </style>

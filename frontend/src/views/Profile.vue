@@ -56,7 +56,7 @@ async function uploadFile(option, field) {
     const url = await request.post('/upload', fd)
     form[field] = url
     if (field === 'avatar') avatarPreview.value = url
-    option.onSuccess()
+    option.onSuccess({ data: url })
     ElMessage.success('上传成功')
   } catch (e) {
     option.onError(e)
@@ -86,9 +86,10 @@ onMounted(load)
     <el-form label-width="90px" class="form">
       <el-form-item label="头像">
         <div class="avatar-row">
-          <el-avatar :size="64" :src="avatarPreview || form.avatar || undefined">{{ (form.name || auth.username || '?').charAt(0) }}</el-avatar>
+          <img v-if="avatarPreview || form.avatar" :src="avatarPreview || form.avatar" class="avatar-img" />
+          <el-avatar v-else :size="64">{{ (form.name || auth.username || '?').charAt(0) }}</el-avatar>
           <el-upload :show-file-list="false" accept="image/*" :http-request="(o) => uploadFile(o, 'avatar')">
-            <el-button size="small">上传头像</el-button>
+            <el-button size="small">{{ (avatarPreview || form.avatar) ? '更换头像' : '上传头像' }}</el-button>
           </el-upload>
         </div>
       </el-form-item>
@@ -152,5 +153,9 @@ onMounted(load)
 .who { color: #909399; font-size: 13px; }
 .form { max-width: 560px; }
 .avatar-row, .resume-row { display: flex; align-items: center; gap: 12px; }
+.avatar-img {
+  width: 64px; height: 64px; border-radius: 8px; object-fit: cover;
+  border: 2px solid var(--c-border);
+}
 .link { color: #409eff; font-size: 13px; }
 </style>
