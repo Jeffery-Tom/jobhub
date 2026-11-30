@@ -67,6 +67,6 @@ onMounted(load)
 </template>
 
 <style scoped>
-.head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.head h3 { margin: 0; }
+.head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
+.head h3 { margin: 0; font-size: 18px; font-weight: 700; }
 </style>

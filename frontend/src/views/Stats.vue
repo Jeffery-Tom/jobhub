@@ -139,8 +139,13 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .stat { text-align: center; }
-.num { font-size: 32px; font-weight: 700; color: #409eff; }
-.label { color: #909399; font-size: 13px; margin-top: 6px; }
-.charts { margin-top: 16px; }
+.num {
+  font-family: var(--font-en); font-size: 34px; font-weight: 800;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.label { color: var(--c-text-2); font-size: 13px; margin-top: 6px; font-weight: 500; }
+.charts { margin-top: 20px; }
 .chart { width: 100%; height: 320px; }
 </style>
