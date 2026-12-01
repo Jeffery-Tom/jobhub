@@ -1,32 +1,41 @@
-"""FastAPI AI 服务：提供 RAG 搜索 + 索引重建。
+"""JobHub AI 2.0 — 简历分析 Agent FastAPI 入口"""
 
-启动：uvicorn main:app --port 8000
-"""
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-import rag
+from agent.orchestrator import analyze_resume
 
-app = FastAPI(title="xm-pro-v2 AI 服务")
+app = FastAPI(title="JobHub AI 2.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
-class SearchReq(BaseModel):
-    query: str
+class AnalyzeReq(BaseModel):
+    pdf_path: str          # Java 存好文件后传来的本地路径
+    target_position: str = ""
 
 
-@app.get("/")
+@app.post("/analyze/resume")
+async def analyze(req: AnalyzeReq):
+    """SSE 流式返回 7 Agent 分析结果。事件：step / result / done / error"""
+    return StreamingResponse(
+        analyze_resume(req.pdf_path, req.target_position),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",   # 禁用 nginx 类代理缓冲，保证逐条推送
+        },
+    )
+
+
+@app.get("/health")
 def health():
-    return {"status": "ok", "service": "xm-pro-v2-ai"}
-
-
-@app.post("/ai/search")
-def ai_search(req: SearchReq):
-    """RAG 搜索：Java 端 /ai/search 转发到这里"""
-    return rag.search(req.query)
-
-
-@app.post("/index/rebuild")
-def index_rebuild():
-    """重建索引：调 Java GET /position/all 拉全量上架职位，embed 后写入 Chroma"""
-    count = rag.rebuild_index()
-    return {"code": "200", "msg": f"索引重建完成，共 {count} 条职位", "count": count}
+    return {"status": "ok"}
