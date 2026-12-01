@@ -61,11 +61,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: pip
-          cache-dependency-path: ai/requirements.txt
 
-      - name: 安装依赖
-        run: pip install -r ai/requirements.txt
-
-      - name: 编译检查（无运行时错误）
+      # 不装 pip 依赖：langchain/fastapi 等重包拉取慢且浪费 CI 时间
+      # compileall 只做语法解析，不执行 import，无需运行时依赖
+      # pywin32 是 Windows 独占包，Linux runner 上无法安装
+      - name: 语法编译检查
         run: python -m compileall ai/
